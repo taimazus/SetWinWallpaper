@@ -17,6 +17,7 @@ public partial class DesktopWidgetWindow : Window
     readonly DispatcherTimer hardwareTimer;
     readonly DispatcherTimer weatherTimer;
     readonly DispatcherTimer weatherPopupCloseTimer;
+    readonly DispatcherTimer hardwarePopupCloseTimer;
     Preferences preferences;
     Photo? currentPhoto;
     WeatherInfo? currentWeather;
@@ -74,6 +75,13 @@ public partial class DesktopWidgetWindow : Window
             weatherPopupCloseTimer.Stop();
             WeatherPopup.IsOpen = false;
         };
+        HardwarePopup.PlacementTarget = HardwareChip;
+        hardwarePopupCloseTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
+        hardwarePopupCloseTimer.Tick += (_, _) =>
+        {
+            hardwarePopupCloseTimer.Stop();
+            HardwarePopup.IsOpen = false;
+        };
 
         clockTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         clockTimer.Tick += (_, _) => UpdateClock();
@@ -100,6 +108,25 @@ public partial class DesktopWidgetWindow : Window
         {
             DesktopPinning.SendToBottom(this);
         }
+    }
+
+    void UpdateHardwarePopup(HardwareInfo hardware)
+    {
+        HardwarePopupCpuText.Text = $"🧠 پردازنده: {Math.Round(hardware.CpuPercent)}%";
+        HardwarePopupRamText.Text = $"💾 حافظه: {hardware.RamPercent}% ({hardware.RamUsedGb:F1}/{hardware.RamTotalGb:F1} GB)";
+        HardwarePopupBatteryText.Text = hardware.HasBattery
+            ? (hardware.IsCharging ? $"⚡ باتری: {hardware.BatteryPercent}% • در حال شارژ" : $"🔋 باتری: {hardware.BatteryPercent}% • روی باتری")
+            : "🔌 باتری: سیستم بدون باتری";
+        HardwarePopupProcessorText.Text = $"⚙️ هسته‌های پردازنده: {hardware.ProcessorCount}";
+        HardwarePopupUptimeText.Text = $"🕒 زمان فعالیت: {FormatUptime(hardware.Uptime)}";
+        HardwarePopupUpdatedText.Text = $"🔄 به‌روزرسانی: {DateTime.Now:HH:mm:ss}";
+    }
+
+    static string FormatUptime(TimeSpan uptime)
+    {
+        if (uptime.TotalDays >= 1) return $"{(int)uptime.TotalDays} روز و {uptime.Hours} ساعت";
+        if (uptime.TotalHours >= 1) return $"{(int)uptime.TotalHours} ساعت و {uptime.Minutes} دقیقه";
+        return $"{uptime.Minutes} دقیقه و {uptime.Seconds} ثانیه";
     }
 
     void Window_Deactivated(object sender, EventArgs e)
@@ -168,9 +195,11 @@ public partial class DesktopWidgetWindow : Window
         // 1. Background-only Opacity (Foreground texts, clock and buttons remain 100% crisp & solid)
         var op = Math.Clamp(preferences.WidgetOpacity, 0.0, 1.0);
         var weatherOp = Math.Clamp(preferences.WidgetWeatherOpacity, 0.2, 1.0);
+        var hardwareOp = Math.Clamp(preferences.WidgetHardwareOpacity, 0.2, 1.0);
         GlassRootBorder.Opacity = 1.0;
         HeaderActionsStack.Opacity = op <= 0.05 ? 0.0 : 0.35;
         WeatherPopupBorder.Background = new SolidColorBrush(Color.FromArgb((byte)(weatherOp * 255), 0x16, 0x29, 0x38));
+        HardwarePopupBorder.Background = new SolidColorBrush(Color.FromArgb((byte)(hardwareOp * 255), 0x16, 0x29, 0x38));
 
         if (op <= 0.05)
         {
@@ -314,7 +343,7 @@ public partial class DesktopWidgetWindow : Window
 
     protected override void OnClosed(EventArgs e)
     {
-        clockTimer.Stop(); hardwareTimer.Stop(); weatherTimer.Stop(); weatherPopupCloseTimer.Stop();
+        clockTimer.Stop(); hardwareTimer.Stop(); weatherTimer.Stop(); weatherPopupCloseTimer.Stop(); hardwarePopupCloseTimer.Stop();
         base.OnClosed(e);
     }
 
@@ -343,6 +372,7 @@ public partial class DesktopWidgetWindow : Window
             RamAndBatteryText.Text = hw.HasBattery 
                 ? $"{hw.RamSummary} | {hw.BatterySummary}" 
                 : hw.RamSummary;
+            UpdateHardwarePopup(hw);
         }
         catch (Exception ex)
         {
@@ -568,6 +598,44 @@ public partial class DesktopWidgetWindow : Window
     {
         weatherPopupCloseTimer.Stop();
         weatherPopupCloseTimer.Start();
+    }
+
+    void HardwareChip_MouseEnter(object sender, MouseEventArgs e)
+    {
+        hardwarePopupCloseTimer.Stop();
+        HardwarePopup.IsOpen = true;
+    }
+
+    void HardwareChip_MouseLeave(object sender, MouseEventArgs e)
+    {
+        hardwarePopupCloseTimer.Stop();
+        hardwarePopupCloseTimer.Start();
+    }
+
+    void HardwarePopup_MouseEnter(object sender, MouseEventArgs e)
+    {
+        hardwarePopupCloseTimer.Stop();
+    }
+
+    void HardwarePopup_MouseLeave(object sender, MouseEventArgs e)
+    {
+        hardwarePopupCloseTimer.Stop();
+        hardwarePopupCloseTimer.Start();
+    }
+
+    void HardwarePopupRefresh_Click(object sender, RoutedEventArgs e)
+    {
+        HardwarePopupRefreshButton.IsEnabled = false;
+        HardwarePopupRefreshButton.Content = "در حال به‌روزرسانی…";
+        try
+        {
+            UpdateHardware();
+        }
+        finally
+        {
+            HardwarePopupRefreshButton.Content = "🔄 به‌روزرسانی اکنون";
+            HardwarePopupRefreshButton.IsEnabled = true;
+        }
     }
 
     void WeatherPopup_MouseEnter(object sender, MouseEventArgs e)

@@ -327,11 +327,33 @@
     </Border>
 
     <!-- Hardware Monitor Chip -->
-    <Border x:Name="HardwareChip" Background="#26002033" BorderBrush="#334A80A3" BorderThickness="1" CornerRadius="8" Padding="7,4" Margin="0,0,0,4">
-     <StackPanel VerticalAlignment="Center" FlowDirection="LeftToRight">
-      <TextBlock x:Name="CpuText" Text="CPU: 12%" FontSize="10" FontWeight="SemiBold" Foreground="#F5D061" TextTrimming="CharacterEllipsis"/>
-      <TextBlock x:Name="RamAndBatteryText" Text="RAM: 42% (6.8/16 GB)" FontSize="9" Foreground="#95CBE8" TextTrimming="CharacterEllipsis"/>
-     </StackPanel>
+    <Border x:Name="HardwareChip" Background="#26002033" BorderBrush="#334A80A3" BorderThickness="1" CornerRadius="8" Padding="7,4" Margin="0,0,0,4" Cursor="Hand" MouseEnter="HardwareChip_MouseEnter" MouseLeave="HardwareChip_MouseLeave">
+     <Grid>
+      <StackPanel VerticalAlignment="Center" FlowDirection="LeftToRight">
+       <TextBlock x:Name="CpuText" Text="CPU: 12%" FontSize="10" FontWeight="SemiBold" Foreground="#F5D061" TextTrimming="CharacterEllipsis"/>
+       <TextBlock x:Name="RamAndBatteryText" Text="RAM: 42% (6.8/16 GB)" FontSize="9" Foreground="#95CBE8" TextTrimming="CharacterEllipsis"/>
+      </StackPanel>
+      <Popup x:Name="HardwarePopup" Placement="Bottom" HorizontalOffset="8" VerticalOffset="5" AllowsTransparency="True" StaysOpen="True" PopupAnimation="Fade">
+       <Border x:Name="HardwarePopupBorder" Width="300" Padding="16" CornerRadius="18" Background="#E6162938" BorderBrush="#805FCBB5" BorderThickness="1" FlowDirection="RightToLeft" MouseEnter="HardwarePopup_MouseEnter" MouseLeave="HardwarePopup_MouseLeave">
+        <Border.Effect><DropShadowEffect Color="#000000" BlurRadius="28" ShadowDepth="7" Opacity="0.7"/></Border.Effect>
+        <StackPanel>
+         <Grid Margin="0,0,0,10">
+          <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+          <StackPanel><TextBlock Text="وضعیت لحظه‌ای سخت‌افزار" FontSize="16" FontWeight="Bold"/><TextBlock Text="به‌روزرسانی هر ۲ ثانیه" FontSize="10" Foreground="#92C8D9"/></StackPanel>
+          <TextBlock Grid.Column="1" Text="🖥️" FontFamily="Segoe UI Emoji, Segoe UI, Vazirmatn" FontSize="30" VerticalAlignment="Center"/>
+         </Grid>
+         <Border Height="1" Background="#305FCBB5" Margin="0,0,0,9"/>
+         <TextBlock x:Name="HardwarePopupCpuText" Style="{StaticResource WeatherMetricText}" Text="🧠 پردازنده: --"/>
+         <TextBlock x:Name="HardwarePopupRamText" Style="{StaticResource WeatherMetricText}" Text="💾 حافظه: --"/>
+         <TextBlock x:Name="HardwarePopupBatteryText" Style="{StaticResource WeatherMetricText}" Text="🔋 باتری: --"/>
+         <TextBlock x:Name="HardwarePopupProcessorText" Style="{StaticResource WeatherMetricText}" Text="⚙️ هسته‌های پردازنده: --"/>
+         <TextBlock x:Name="HardwarePopupUptimeText" Style="{StaticResource WeatherMetricText}" Text="🕒 زمان فعالیت: --"/>
+         <TextBlock x:Name="HardwarePopupUpdatedText" Style="{StaticResource WeatherMetricText}" Text="🔄 به‌روزرسانی: --"/>
+         <Button x:Name="HardwarePopupRefreshButton" Content="🔄 به‌روزرسانی اکنون" Click="HardwarePopupRefresh_Click" HorizontalAlignment="Stretch" Margin="0,10,0,0"/>
+        </StackPanel>
+       </Border>
+      </Popup>
+     </Grid>
     </Border>
    </WrapPanel>
 

@@ -40,11 +40,19 @@ internal static class AuditRegressionTests
               widgetCode.Contains("preferences.WidgetWeatherOpacity") &&
               widgetCode.Contains("WeatherPopupBorder.Background"),
               "Weather popup transparency follows the application setting");
+        check(widgetXaml.Contains("x:Name=\"HardwarePopup\"") &&
+              widgetXaml.Contains("Click=\"HardwarePopupRefresh_Click\"") &&
+              widgetCode.Contains("HardwarePopup.IsOpen = true") &&
+              widgetCode.Contains("UpdateHardwarePopup(hw)"),
+              "Hardware popup opens on hover and uses live hardware samples");
         var mainXaml = File.ReadAllText(Path.Combine("SahandNama", "MainWindow.xaml"));
         var mainCode = File.ReadAllText(Path.Combine("SahandNama", "MainWindow.xaml.cs"));
         check(mainXaml.Contains("x:Name=\"WidgetWeatherOpacitySlider\"") &&
               mainCode.Contains("preferences.WidgetWeatherOpacity = WidgetWeatherOpacitySlider.Value / 100.0"),
               "Main application exposes weather popup transparency setting");
+        check(mainXaml.Contains("x:Name=\"WidgetHardwareOpacitySlider\"") &&
+              mainCode.Contains("preferences.WidgetHardwareOpacity = WidgetHardwareOpacitySlider.Value / 100.0"),
+              "Main application exposes hardware popup transparency setting");
         var trayCode = File.ReadAllText(Path.Combine("SahandNama", "TrayManager.cs"));
         var appCode = File.ReadAllText(Path.Combine("SahandNama", "App.xaml.cs"));
         check(trayCode.Contains("Header = \"🔄 به‌روزرسانی همهٔ اطلاعات ویجت\"") &&

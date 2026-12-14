@@ -52,6 +52,8 @@ public partial class MainWindow : Window
         WidgetOpacityText.Text = (int)WidgetOpacitySlider.Value == 0 ? "۰٪ (بدون کادر)" : $"{(int)WidgetOpacitySlider.Value}%";
         WidgetWeatherOpacitySlider.Value = Math.Round(Math.Clamp(preferences.WidgetWeatherOpacity, 0.2, 1.0) * 100.0);
         WidgetWeatherOpacityText.Text = $"{(int)WidgetWeatherOpacitySlider.Value}%";
+        WidgetHardwareOpacitySlider.Value = Math.Round(Math.Clamp(preferences.WidgetHardwareOpacity, 0.2, 1.0) * 100.0);
+        WidgetHardwareOpacityText.Text = $"{(int)WidgetHardwareOpacitySlider.Value}%";
         WidgetWeatherCheck.IsChecked = preferences.WidgetShowWeather;
         WidgetHardwareCheck.IsChecked = preferences.WidgetShowHardware;
         WidgetClockCheck.IsChecked = preferences.WidgetShowClock;
@@ -115,6 +117,7 @@ public partial class MainWindow : Window
         preferences.WidgetCity = WidgetCityBox.SelectedItem as string ?? "تهران";
         preferences.WidgetOpacity = WidgetOpacitySlider.Value / 100.0;
         preferences.WidgetWeatherOpacity = WidgetWeatherOpacitySlider.Value / 100.0;
+        preferences.WidgetHardwareOpacity = WidgetHardwareOpacitySlider.Value / 100.0;
         preferences.WidgetShowWeather = WidgetWeatherCheck.IsChecked == true;
         preferences.WidgetShowHardware = WidgetHardwareCheck.IsChecked == true;
         preferences.WidgetShowClock = WidgetClockCheck.IsChecked == true;
@@ -148,6 +151,12 @@ public partial class MainWindow : Window
     {
         if (WidgetWeatherOpacityText != null)
             WidgetWeatherOpacityText.Text = $"{(int)e.NewValue}%";
+    }
+
+    void WidgetHardwareOpacitySlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (WidgetHardwareOpacityText != null)
+            WidgetHardwareOpacityText.Text = $"{(int)e.NewValue}%";
     }
 
     void LoadArchive(string? root = null)

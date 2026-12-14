@@ -11,6 +11,8 @@ public sealed class HardwareInfo
     public bool HasBattery { get; set; }
     public int BatteryPercent { get; set; }
     public bool IsCharging { get; set; }
+    public int ProcessorCount { get; set; } = Environment.ProcessorCount;
+    public TimeSpan Uptime { get; set; } = TimeSpan.FromMilliseconds(Environment.TickCount64);
 
     public string CpuSummary => $"CPU: {Math.Round(CpuPercent)}%";
     public string RamSummary => $"RAM: {RamPercent}% ({RamUsedGb:F1}/{RamTotalGb:F1} GB)";
@@ -68,6 +70,8 @@ public static class HardwareMonitor
     public static HardwareInfo GetCurrentStatus()
     {
         var info = new HardwareInfo();
+        info.ProcessorCount = Environment.ProcessorCount;
+        info.Uptime = TimeSpan.FromMilliseconds(Environment.TickCount64);
 
         // 1. RAM Usage
         try

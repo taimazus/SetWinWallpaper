@@ -4,7 +4,7 @@
   <img src="docs/assets/banner.png" alt="Sahand Nama Header Banner" width="100%" style="border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.35); margin-bottom: 20px;" />
 </p>
 
-# 🖼️ Sahand Nama | BingWallpaperPro (v1.8.3)
+# 🖼️ Sahand Nama | BingWallpaperPro (v1.8.4)
 
 <p align="center">
   <b>Comprehensive Enterprise Windows Wallpaper & Lock Screen Automation Platform with Frosted Glass Desktop Widget, Weather Telemetry & Self-Healing Diagnostics</b>
@@ -40,8 +40,8 @@ You can run Sahand Nama out of the box with zero runtime dependencies (bundled s
 
 | Package Type | GitHub Direct Download Link | Size | Recommended For |
 | :--- | :--- | :---: | :--- |
-| 🚀 **Standalone Executable (EXE)** | [**Download SahandNama-v1.8.3-win-x64.exe**](https://github.com/taimazus/SetWinWallpaper/releases/download/v1.8.3/SahandNama-v1.8.3-win-x64.exe) | ~140 MB | 1-Click instant launch without installation |
-| 📦 **Portable ZIP Archive** | [**Download SahandNama-v1.8.3-win-x64.zip**](https://github.com/taimazus/SetWinWallpaper/releases/download/v1.8.3/SahandNama-v1.8.3-win-x64.zip) | ~61 MB | Complete bundle with PowerShell automation scripts & docs |
+| 🚀 **Standalone Executable (EXE)** | [**Download SahandNama-v1.8.4-win-x64.exe**](https://github.com/taimazus/SetWinWallpaper/releases/download/v1.8.4/SahandNama-v1.8.4-win-x64.exe) | ~140 MB | 1-Click instant launch without installation |
+| 📦 **Portable ZIP Archive** | [**Download SahandNama-v1.8.4-win-x64.zip**](https://github.com/taimazus/SetWinWallpaper/releases/download/v1.8.4/SahandNama-v1.8.4-win-x64.zip) | ~61 MB | Complete bundle with PowerShell automation scripts & docs |
 | 🏷️ **All Releases** | [**View GitHub Releases**](https://github.com/taimazus/SetWinWallpaper/releases) | — | Full changelog & release history |
 
 ---
@@ -84,7 +84,7 @@ graph LR
 
 - 🛰️ **Multi-Source 4K Fetching**: Automatic rotation across Bing, NASA, Wallhaven, USGS, and national heritage photography.
 - 🖥️ **Multi-Monitor Awareness**: Distinct or synchronized wallpaper management across multi-display workstations.
-- 🪟 **Frosted Glass Acrylic Widget**: Live clock, Persian & Gregorian calendar, interactive weather popup with four-day forecast, configurable transparency, and hardware metrics.
+- 🪟 **Frosted Glass Acrylic Widget**: Live clock, Persian & Gregorian calendar, interactive weather and hardware popups, four-day forecast, configurable transparency, and low-overhead hardware metrics.
 - 🎨 **Adaptive Accent Color Sync**: Automatically synchronizes the Windows accent color with the dominant color palette of the current wallpaper.
 - 🛠️ **Windows Spotlight Self-Healing**: Diagnoses and automatically resets corrupted Windows Spotlight assets and registry configurations.
 - ⚡ **Zero-Overhead Native Performance**: Built in high-performance C# with low CPU/RAM footprint.

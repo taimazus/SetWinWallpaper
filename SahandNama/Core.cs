@@ -37,6 +37,7 @@ public sealed class Preferences
     public bool AutoCleanDesktopIcons { get; set; }
     public double WidgetOpacity { get; set; } = 0.95;
     public double WidgetWeatherOpacity { get; set; } = 0.75;
+    public double WidgetHardwareOpacity { get; set; } = 0.75;
     public string WidgetPinMode { get; set; } = "Desktop"; // "Desktop", "Normal", "TopMost"
     public bool WidgetShowClock { get; set; } = true;
     public bool WidgetShowWallpaperInfo { get; set; } = true;
