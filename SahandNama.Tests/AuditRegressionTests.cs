@@ -2,6 +2,7 @@ using SahandNama;
 using System.IO;
 using System.Net;
 using System.Net.Http;
+using System.Text.Json;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
@@ -17,6 +18,67 @@ internal static class AuditRegressionTests
         Directory.CreateDirectory(root);
         var outside = Path.Combine(root, "user-document.txt");
         File.WriteAllText(outside, "preserve this document");
+        var widgetXaml = File.ReadAllText(Path.Combine("SahandNama", "DesktopWidgetWindow.xaml"));
+        var widgetCode = File.ReadAllText(Path.Combine("SahandNama", "DesktopWidgetWindow.xaml.cs"));
+        check(widgetXaml.Contains("Header=\"🔄 به‌روزرسانی همهٔ اطلاعات ویجت\"") &&
+              widgetXaml.Contains("Click=\"MenuRefreshWidget_Click\""),
+              "Widget context menu exposes a full refresh action");
+        check(widgetXaml.Contains("<Popup x:Name=\"WeatherPopup\"") &&
+              widgetXaml.Contains("Click=\"TooltipRefresh_Click\"") &&
+              widgetXaml.Contains("x:Name=\"ForecastDaysPanel\""),
+              "Weather popup is interactive and contains forecast and refresh controls");
+        check(widgetCode.Contains("public async Task RefreshWidgetAsync()") &&
+              widgetCode.Contains("UpdateClock();") &&
+              widgetCode.Contains("UpdateHardware();") &&
+              widgetCode.Contains("UpdateWallpaperInfo();") &&
+              widgetCode.Contains("await UpdateWeatherAsync(true);"),
+              "Widget refresh updates clock, hardware, wallpaper and forced weather data");
+        check(widgetCode.Contains("WeatherPopup.IsOpen = true") &&
+              widgetCode.Contains("await RefreshWidgetAsync();"),
+              "Weather popup opens on hover and refreshes all widget data");
+        check(widgetXaml.Contains("x:Name=\"WeatherPopupBorder\"") &&
+              widgetCode.Contains("preferences.WidgetWeatherOpacity") &&
+              widgetCode.Contains("WeatherPopupBorder.Background"),
+              "Weather popup transparency follows the application setting");
+        var mainXaml = File.ReadAllText(Path.Combine("SahandNama", "MainWindow.xaml"));
+        var mainCode = File.ReadAllText(Path.Combine("SahandNama", "MainWindow.xaml.cs"));
+        check(mainXaml.Contains("x:Name=\"WidgetWeatherOpacitySlider\"") &&
+              mainCode.Contains("preferences.WidgetWeatherOpacity = WidgetWeatherOpacitySlider.Value / 100.0"),
+              "Main application exposes weather popup transparency setting");
+        var trayCode = File.ReadAllText(Path.Combine("SahandNama", "TrayManager.cs"));
+        var appCode = File.ReadAllText(Path.Combine("SahandNama", "App.xaml.cs"));
+        check(trayCode.Contains("Header = \"🔄 به‌روزرسانی همهٔ اطلاعات ویجت\"") &&
+              trayCode.Contains("await App.RefreshWidgetAllAsync();"),
+              "Tray context menu exposes full widget refresh");
+        check(appCode.Contains("public static async Task RefreshWidgetAllAsync()") &&
+              appCode.Contains("await ActiveWidget.RefreshWidgetAsync();"),
+              "Tray refresh dispatches complete widget refresh on the UI thread");
+        using (var forecastDocument = JsonDocument.Parse("""
+            {
+              "daily": {
+                "time": ["2026-12-14","2026-12-15","2026-12-16","2026-12-17","2026-12-18"],
+                "weather_code": [3,3,3,61,61],
+                "temperature_2m_max": [11.3,11.7,10.8,7.6,7.2],
+                "temperature_2m_min": [4.2,2.9,1.2,2.7,0.7],
+                "precipitation_probability_max": [15,5,13,96,60]
+              }
+            }
+            """))
+        {
+            var forecast = new WeatherInfo();
+            var parseForecast = typeof(WeatherService).GetMethod("ParseForecast", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+            check(parseForecast != null, "Weather forecast parser is available");
+            parseForecast?.Invoke(null, [forecastDocument.RootElement, forecast]);
+            check(forecast.Forecast.Count == 4 &&
+                  forecast.Forecast[0].Date.ToString("yyyy-MM-dd") == "2026-12-15" &&
+                  forecast.Forecast[3].PrecipitationProbability == 60,
+                  "Weather forecast parser exposes four future days");
+        }
+        using (var visibilityDocument = JsonDocument.Parse("""{"visibility":31060.0}"""))
+        {
+            check(WeatherService.ParseVisibilityMeters(visibilityDocument.RootElement.GetProperty("visibility")) == 31060,
+                  "Open-Meteo decimal visibility parses without dropping the forecast");
+        }
         var store = Path.Combine(root, "store");
         Store.Write(Path.Combine(store, "archive.json"), new[] { new Photo { Id = "outside", FilePath = outside } });
         Diagnostics.RepairArchive(store);

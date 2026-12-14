@@ -320,6 +320,19 @@ public partial class App : Application
         });
     }
 
+    public static async Task RefreshWidgetAllAsync()
+    {
+        var app = Current;
+        if (app == null) return;
+        await app.Dispatcher.InvokeAsync(async () =>
+        {
+            if (ActiveWidget != null && ActiveWidget.IsLoaded && ActiveWidget.IsVisible)
+            {
+                await ActiveWidget.RefreshWidgetAsync();
+            }
+        });
+    }
+
     public static void ApplyWidgetPreferences()
     {
         var app = Current;

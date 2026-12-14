@@ -3,7 +3,7 @@
 # مستندات منابع داده، APIها و الگوریتم یکتاسازی (Sources & API Documentation)
 
 **نرم‌افزار سهند نما (Sahand Nama)**  
-**نسخه:** 1.8.2
+**نسخه:** 1.8.3
 **توسعه‌دهنده:** شرکت راهکار الکترونیک سهند ([https://irres.ir](https://irres.ir))
 
 ---
@@ -40,13 +40,15 @@
 نرم‌افزار برای نمایش وضعیت لحظه‌ای آب‌وهوا در ویجت دسکتاپ از وب‌سرویس عمومی و رایگان **Open-Meteo** استفاده می‌کند:
 - **نقطه نهایی (Endpoint):**
   ```
-  https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&timezone=auto
+  https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,surface_pressure,visibility&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&forecast_days=5&timezone=auto
   ```
 - **ویژگی‌های معماری:**
   - بدون نیاز به ثبت‌نام یا API Key اختصاصی.
   - نگاشت مختصات جغرافیایی شهرهای ایران و چند شهر خارجی (تهران، تبریز، مشهد، اصفهان، شیراز، اهواز، رشت، کیش و...).
   - سیستم کش هوشمند محلی به مدت ۱۵ دقیقه جهت کاهش بار شبکه.
   - تبدیل خودکار WMO Weather Codes به برچسب‌های فارسی و ایموجی‌های هواشناسی (صاف و آفتابی ☀️، نیمه ابری ⛅، مه 🌫️، بارانی 🌧️، رعد و برق ⛈️، برف ❄️).
+  - نمایش دمای حسی، رطوبت، دید افقی، سرعت باد، فشار سطح و زمان آخرین به‌روزرسانی.
+  - استخراج پیش‌بینی چهار روز آینده شامل وضعیت، بیشینه و کمینه دما و احتمال بارش.
 
 ---
 

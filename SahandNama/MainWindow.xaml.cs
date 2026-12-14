@@ -50,6 +50,8 @@ public partial class MainWindow : Window
         WidgetPinModeBox.SelectedIndex = preferences.WidgetPinMode switch { "Normal" => 1, "TopMost" => 2, _ => 0 };
         WidgetOpacitySlider.Value = Math.Round(Math.Clamp(preferences.WidgetOpacity, 0.0, 1.0) * 100.0);
         WidgetOpacityText.Text = (int)WidgetOpacitySlider.Value == 0 ? "۰٪ (بدون کادر)" : $"{(int)WidgetOpacitySlider.Value}%";
+        WidgetWeatherOpacitySlider.Value = Math.Round(Math.Clamp(preferences.WidgetWeatherOpacity, 0.2, 1.0) * 100.0);
+        WidgetWeatherOpacityText.Text = $"{(int)WidgetWeatherOpacitySlider.Value}%";
         WidgetWeatherCheck.IsChecked = preferences.WidgetShowWeather;
         WidgetHardwareCheck.IsChecked = preferences.WidgetShowHardware;
         WidgetClockCheck.IsChecked = preferences.WidgetShowClock;
@@ -112,6 +114,7 @@ public partial class MainWindow : Window
         preferences.WidgetPinMode = (WidgetPinModeBox.SelectedItem as ComboBoxItem)?.Tag.ToString() ?? "Desktop";
         preferences.WidgetCity = WidgetCityBox.SelectedItem as string ?? "تهران";
         preferences.WidgetOpacity = WidgetOpacitySlider.Value / 100.0;
+        preferences.WidgetWeatherOpacity = WidgetWeatherOpacitySlider.Value / 100.0;
         preferences.WidgetShowWeather = WidgetWeatherCheck.IsChecked == true;
         preferences.WidgetShowHardware = WidgetHardwareCheck.IsChecked == true;
         preferences.WidgetShowClock = WidgetClockCheck.IsChecked == true;
@@ -139,6 +142,12 @@ public partial class MainWindow : Window
             var val = (int)e.NewValue;
             WidgetOpacityText.Text = val == 0 ? "۰٪ (بدون کادر)" : $"{val}%";
         }
+    }
+
+    void WidgetWeatherOpacitySlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (WidgetWeatherOpacityText != null)
+            WidgetWeatherOpacityText.Text = $"{(int)e.NewValue}%";
     }
 
     void LoadArchive(string? root = null)

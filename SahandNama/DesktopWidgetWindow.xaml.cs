@@ -7,6 +7,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Effects;
 using System.Windows.Threading;
+using System.Globalization;
 
 namespace SahandNama;
 
@@ -15,6 +16,7 @@ public partial class DesktopWidgetWindow : Window
     readonly DispatcherTimer clockTimer;
     readonly DispatcherTimer hardwareTimer;
     readonly DispatcherTimer weatherTimer;
+    readonly DispatcherTimer weatherPopupCloseTimer;
     Preferences preferences;
     Photo? currentPhoto;
     WeatherInfo? currentWeather;
@@ -64,6 +66,14 @@ public partial class DesktopWidgetWindow : Window
         UpdateWallpaperInfo();
         UpdateHardware();
         _ = UpdateWeatherAsync();
+
+        WeatherPopup.PlacementTarget = WeatherChip;
+        weatherPopupCloseTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
+        weatherPopupCloseTimer.Tick += (_, _) =>
+        {
+            weatherPopupCloseTimer.Stop();
+            WeatherPopup.IsOpen = false;
+        };
 
         clockTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         clockTimer.Tick += (_, _) => UpdateClock();
@@ -157,8 +167,10 @@ public partial class DesktopWidgetWindow : Window
 
         // 1. Background-only Opacity (Foreground texts, clock and buttons remain 100% crisp & solid)
         var op = Math.Clamp(preferences.WidgetOpacity, 0.0, 1.0);
+        var weatherOp = Math.Clamp(preferences.WidgetWeatherOpacity, 0.2, 1.0);
         GlassRootBorder.Opacity = 1.0;
         HeaderActionsStack.Opacity = op <= 0.05 ? 0.0 : 0.35;
+        WeatherPopupBorder.Background = new SolidColorBrush(Color.FromArgb((byte)(weatherOp * 255), 0x16, 0x29, 0x38));
 
         if (op <= 0.05)
         {
@@ -302,7 +314,7 @@ public partial class DesktopWidgetWindow : Window
 
     protected override void OnClosed(EventArgs e)
     {
-        clockTimer.Stop(); hardwareTimer.Stop(); weatherTimer.Stop();
+        clockTimer.Stop(); hardwareTimer.Stop(); weatherTimer.Stop(); weatherPopupCloseTimer.Stop();
         base.OnClosed(e);
     }
 
@@ -351,12 +363,50 @@ public partial class DesktopWidgetWindow : Window
                 WeatherCityText.Text = currentWeather.City;
                 WeatherTempText.Text = currentWeather.FormattedTemperature;
                 WeatherConditionText.Text = currentWeather.ConditionText;
-                WeatherChip.ToolTip = currentWeather.DetailedTooltip;
+                UpdateWeatherTooltip(currentWeather);
             }
         }
         catch (Exception ex)
         {
             Store.Log("Widget Weather update warning: " + ex.Message);
+        }
+    }
+
+    public async Task RefreshWidgetAsync()
+    {
+        UpdateClock();
+        UpdateHardware();
+        UpdateWallpaperInfo();
+        await UpdateWeatherAsync(true);
+    }
+
+    void UpdateWeatherTooltip(WeatherInfo weather)
+    {
+        TooltipCityText.Text = weather.City;
+        TooltipConditionText.Text = weather.ConditionText;
+        TooltipTempText.Text = weather.FormattedTemperature;
+        TooltipIconText.Text = weather.ConditionIcon;
+        TooltipFeelsLikeText.Text = $"🌡️ دمای حسی: {Math.Round(weather.ApparentTemperatureC, 1)}°";
+        TooltipHumidityText.Text = $"💧 رطوبت: {weather.RelativeHumidity}%";
+        TooltipVisibilityText.Text = $"👁️ دید: {weather.VisibilityMeters / 1000d:0.#} km";
+        TooltipWindText.Text = $"💨 باد: {weather.WindSpeedKmh:0.#} km/h";
+        TooltipPressureText.Text = $"🧭 فشار: {weather.SurfacePressureHpa:0} hPa";
+        TooltipUpdatedText.Text = $"🕘 بروزرسانی: {weather.LastUpdated:HH:mm}";
+
+        ForecastDaysPanel.Children.Clear();
+        var culture = new CultureInfo("fa-IR");
+        foreach (var day in weather.Forecast.Take(4))
+        {
+            var row = new Grid { Margin = new Thickness(0, 3, 0, 3) };
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(82) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            var dayText = new TextBlock { Text = day.Date.ToString("dddd", culture), FontSize = 11, Foreground = new SolidColorBrush(Color.FromRgb(0xC6, 0xD9, 0xE2)) };
+            var condition = new TextBlock { Text = $"{day.ConditionIcon}  {day.ConditionText}", FontSize = 11, Foreground = new SolidColorBrush(Color.FromRgb(0xA9, 0xEB, 0xD9)), TextTrimming = TextTrimming.CharacterEllipsis };
+            var temperatures = new TextBlock { Text = $"{Math.Round(day.MaximumTemperatureC)}° / {Math.Round(day.MinimumTemperatureC)}°  💧{day.PrecipitationProbability}%", FontSize = 10, Foreground = new SolidColorBrush(Color.FromRgb(0xD9, 0xEA, 0xF2)), FlowDirection = FlowDirection.LeftToRight };
+            Grid.SetColumn(dayText, 0); Grid.SetColumn(condition, 1); Grid.SetColumn(temperatures, 2);
+            row.Children.Add(dayText); row.Children.Add(condition); row.Children.Add(temperatures);
+            ForecastDaysPanel.Children.Add(row);
         }
     }
 
@@ -506,6 +556,57 @@ public partial class DesktopWidgetWindow : Window
     {
         WeatherConditionText.Text = "در حال به‌روزرسانی…";
         await UpdateWeatherAsync(true);
+    }
+
+    void WeatherChip_MouseEnter(object sender, MouseEventArgs e)
+    {
+        weatherPopupCloseTimer.Stop();
+        WeatherPopup.IsOpen = true;
+    }
+
+    void WeatherChip_MouseLeave(object sender, MouseEventArgs e)
+    {
+        weatherPopupCloseTimer.Stop();
+        weatherPopupCloseTimer.Start();
+    }
+
+    void WeatherPopup_MouseEnter(object sender, MouseEventArgs e)
+    {
+        weatherPopupCloseTimer.Stop();
+    }
+
+    void WeatherPopup_MouseLeave(object sender, MouseEventArgs e)
+    {
+        weatherPopupCloseTimer.Stop();
+        weatherPopupCloseTimer.Start();
+    }
+
+    async void TooltipRefresh_Click(object sender, RoutedEventArgs e)
+    {
+        TooltipRefreshButton.IsEnabled = false;
+        TooltipRefreshButton.Content = "در حال به‌روزرسانی…";
+        try
+        {
+            await RefreshWidgetAsync();
+        }
+        finally
+        {
+            TooltipRefreshButton.Content = "🔄 به‌روزرسانی همهٔ اطلاعات";
+            TooltipRefreshButton.IsEnabled = true;
+        }
+    }
+
+    async void MenuRefreshWidget_Click(object sender, RoutedEventArgs e)
+    {
+        MenuRefreshWidget.IsEnabled = false;
+        try
+        {
+            await RefreshWidgetAsync();
+        }
+        finally
+        {
+            MenuRefreshWidget.IsEnabled = true;
+        }
     }
 
     // Context Menu Handlers

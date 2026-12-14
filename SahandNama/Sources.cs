@@ -77,7 +77,7 @@ public sealed class PhotoSelectionSession(Preferences settings, Func<SourceReque
 public static partial class SourceHttp
 {
     static readonly HttpClient Client = new(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = Timeout.InfiniteTimeSpan };
-    static SourceHttp() => Client.DefaultRequestHeaders.UserAgent.ParseAdd("SahandNama/1.8.2 (Windows desktop wallpaper manager; +https://irres.ir)");
+    static SourceHttp() => Client.DefaultRequestHeaders.UserAgent.ParseAdd("SahandNama/1.8.3 (Windows desktop wallpaper manager; +https://irres.ir)");
 
     public static Uri Validate(string url)
     {

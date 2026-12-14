@@ -174,6 +174,26 @@ public static class TrayManager
         widgetItem.Click += (_, _) => App.ToggleWidget();
         trayMenu.Items.Add(widgetItem);
 
+        var refreshWidgetItem = new MenuItem { Header = "🔄 به‌روزرسانی همهٔ اطلاعات ویجت" };
+        refreshWidgetItem.Click += async (_, _) =>
+        {
+            refreshWidgetItem.IsEnabled = false;
+            try
+            {
+                await App.RefreshWidgetAllAsync();
+                ShowBalloon("سهند نما", "همهٔ اطلاعات ویجت به‌روزرسانی شد.");
+            }
+            catch (Exception ex)
+            {
+                ShowBalloon("خطا در به‌روزرسانی ویجت", ex.Message);
+            }
+            finally
+            {
+                refreshWidgetItem.IsEnabled = true;
+            }
+        };
+        trayMenu.Items.Add(refreshWidgetItem);
+
         var accentItem = new MenuItem { Header = "🎨 هماهنگ‌سازی رنگ تم ویندوز (Accent Color)" };
         accentItem.Click += (_, _) =>
         {

@@ -13,12 +13,26 @@ public sealed class WeatherInfo
     public string ConditionIcon { get; set; } = "🌤️";
     public int RelativeHumidity { get; set; }
     public double WindSpeedKmh { get; set; }
+    public double ApparentTemperatureC { get; set; }
+    public double SurfacePressureHpa { get; set; }
+    public int VisibilityMeters { get; set; }
     public DateTime LastUpdated { get; set; } = DateTime.MinValue;
     public bool IsSuccess { get; set; }
+    public List<WeatherForecastDay> Forecast { get; } = [];
 
     public string FormattedTemperature => $"{Math.Round(TemperatureC, 1)}°C";
     public string SummaryBadge => $"{ConditionIcon} {City}: {FormattedTemperature} ({ConditionText})";
     public string DetailedTooltip => $"شهر: {City}\nدما: {FormattedTemperature}\nوضعیت: {ConditionText}\nرطوبت: {RelativeHumidity}%\nسرعت باد: {WindSpeedKmh} کیلومتر/ساعت\nبه‌روزرسانی: {LastUpdated:HH:mm:ss}";
+}
+
+public sealed class WeatherForecastDay
+{
+    public DateTime Date { get; init; }
+    public double MinimumTemperatureC { get; init; }
+    public double MaximumTemperatureC { get; init; }
+    public int PrecipitationProbability { get; init; }
+    public string ConditionText { get; init; } = string.Empty;
+    public string ConditionIcon { get; init; } = "🌤️";
 }
 
 public static class WeatherService
@@ -96,7 +110,7 @@ public static class WeatherService
         try
         {
             var url = string.Format(CultureInfo.InvariantCulture,
-                "https://api.open-meteo.com/v1/forecast?latitude={0:F4}&longitude={1:F4}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&timezone=auto",
+                "https://api.open-meteo.com/v1/forecast?latitude={0:F4}&longitude={1:F4}&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,surface_pressure,visibility&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&forecast_days=5&timezone=auto",
                 city.Latitude, city.Longitude);
 
             using var response = await client.GetAsync(url);
@@ -116,6 +130,15 @@ public static class WeatherService
                 if (current.TryGetProperty("wind_speed_10m", out var wind))
                     info.WindSpeedKmh = wind.GetDouble();
 
+                if (current.TryGetProperty("apparent_temperature", out var apparent))
+                    info.ApparentTemperatureC = apparent.GetDouble();
+
+                if (current.TryGetProperty("surface_pressure", out var pressure))
+                    info.SurfacePressureHpa = pressure.GetDouble();
+
+                if (current.TryGetProperty("visibility", out var visibility))
+                    info.VisibilityMeters = ParseVisibilityMeters(visibility);
+
                 if (current.TryGetProperty("weather_code", out var codeProp))
                 {
                     var code = codeProp.GetInt32();
@@ -130,6 +153,7 @@ public static class WeatherService
                 cachedCity = city.PersianName;
                 lastFetchTime = DateTime.UtcNow;
             }
+            ParseForecast(doc.RootElement, info);
         }
         catch (Exception ex)
         {
@@ -140,6 +164,35 @@ public static class WeatherService
         }
 
         return info;
+    }
+
+    internal static int ParseVisibilityMeters(JsonElement visibility)
+        => (int)Math.Round(visibility.GetDouble());
+
+    static void ParseForecast(JsonElement root, WeatherInfo info)
+    {
+        if (!root.TryGetProperty("daily", out var daily) ||
+            !daily.TryGetProperty("time", out var dates) ||
+            !daily.TryGetProperty("weather_code", out var codes) ||
+            !daily.TryGetProperty("temperature_2m_max", out var maximums) ||
+            !daily.TryGetProperty("temperature_2m_min", out var minimums) ||
+            !daily.TryGetProperty("precipitation_probability_max", out var precipitation)) return;
+
+        var count = new[] { dates.GetArrayLength(), codes.GetArrayLength(), maximums.GetArrayLength(), minimums.GetArrayLength(), precipitation.GetArrayLength() }.Min();
+        for (var index = 1; index < count; index++)
+        {
+            if (!DateTime.TryParse(dates[index].GetString(), CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)) continue;
+            var (text, icon) = MapWeatherCode(codes[index].GetInt32());
+            info.Forecast.Add(new WeatherForecastDay
+            {
+                Date = date,
+                MinimumTemperatureC = minimums[index].GetDouble(),
+                MaximumTemperatureC = maximums[index].GetDouble(),
+                PrecipitationProbability = precipitation[index].ValueKind == JsonValueKind.Null ? 0 : precipitation[index].GetInt32(),
+                ConditionText = text,
+                ConditionIcon = icon
+            });
+        }
     }
 
     public static (string Text, string Icon) MapWeatherCode(int code) => code switch

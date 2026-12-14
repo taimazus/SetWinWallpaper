@@ -2,7 +2,7 @@
 
 # معماری فنی و دیاگرام سیستم — سهند نما (Sahand Nama Architecture)
 
-**نسخه:** 1.8.2
+**نسخه:** 1.8.3
 **توسعه‌دهنده:** شرکت راهکار الکترونیک سهند ([https://irres.ir](https://irres.ir))  
 **فناوری:** .NET 10.0 (C# 13), WPF (Windows Presentation Foundation), Win32 Native P/Invoke, DWM Acrylic Blur, PowerShell Native Bridge, SCM Windows Service Dispatcher.
 
@@ -23,7 +23,7 @@ graph TD
     
     TRY["مدیریت سینی ویندوز<br/>(TrayManager Shell_NotifyIcon)"] --> AppCtrl["چرخه حیات برنامه و خروج دوگانه<br/>(App.xaml.cs Lifecycle)"]
 
-    subgraph Core Engine ["موتور مرکزی (Core Engine v1.8.2)"]
+    subgraph Core Engine ["موتور مرکزی (Core Engine v1.8.3)"]
         Controller --> Prefs["مدیریت تنظیمات و ذخیره‌سازی اتمیک<br/>(Preferences & Store)"]
         Controller --> LockCoord["مدیریت قفل هم‌زمانی با تلاش مجدد<br/>(Store.AcquireLockAsync)"]
         Controller --> Catalog["کاتالوگ و بارگذاری منابع<br/>(SourceCatalog & SourceHttp)"]
@@ -195,7 +195,7 @@ flowchart TD
 
 ## ۶. ماتریس آزمون‌های اعتبارسنجی خودکار (Automated Verification Matrix)
 
-تمام **۷۵ تست پروژه** به صورت مداوم وضعیت‌های زیر را ارزیابی می‌کنند:
+تمام **۱۵۱ بررسی پروژه** به صورت مداوم وضعیت‌های زیر را ارزیابی می‌کنند:
 
 1. **امنیت شبکه و ضد نفوذ:** رد کردن تمام URLهای غیرمجاز، پروتکل‌های ناامن، پورت‌های غیررسمی و تلاش‌های SSRF.
 2. **عملیات اتمیک فایل و هماهنگی قفل‌ها:** تضمین عدم رها شدن فایل‌های `.tmp`، بازیافت خطای هم‌زمانی و تلاش مجدد با `AcquireLockAsync`.
