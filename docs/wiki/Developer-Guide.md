@@ -28,7 +28,7 @@ SetWinWallpaper/
 │   ├── DesktopWidgetWindow.xaml.cs        # منطق تعاملی، آب‌وهوا، ساعت و سخت‌افزار
 │   ├── Diagnostics.cs                     # موتور عیب‌یابی و خودترمیمی جامع
 │   ├── DownloadService.cs                 # سرویس ویندوز SCM جهت دانلود متمرکز
-│   ├── HardwareMonitor.cs                 # پایش بومی حافظه RAM، پردازنده و باتری
+│   ├── HardwareMonitor.cs                 # پایش CPU، RAM، باتری، دیسک و شبکه
 │   ├── Presentation.cs                    # مبدل‌های UI، فونت و کش تصاویر
 │   ├── Sources.cs                         # کاتالوگ منابع، دانلود، فید و هشینگ
 │   ├── Theme.xaml                         # استایل‌های شیشه‌ای GlassPanel و رنگ‌ها
@@ -37,7 +37,7 @@ SetWinWallpaper/
 │   ├── WindowsIntegration.cs              # تعاملات Win32، زمان‌بندی، کلیدهای میانبر و Spotlight
 │   ├── MainWindow.xaml                    # رابط کاربری اصلی با فونت فارسی
 │   └── Guide.fa.html                      # راهنمای تعاملی کاربر
-├── SahandNama.Tests/                # مجموعه ۷۵ آزمون خودکار واحد و یکپارچه‌سازی
+├── SahandNama.Tests/                # مجموعهٔ بررسی‌های خودکار واحد و یکپارچه‌سازی
 ├── docs/                                  # مستندات معماری، API، استقرار و عیب‌یابی
 ├── wiki/                                  # دانشنامه و راهنماهای پروژه
 └── artifacts/                             # خروجی‌های کامپایل و فایل‌های انتشار
@@ -47,7 +47,7 @@ SetWinWallpaper/
 
 ## ۳. اجرای تست‌های خودکار (Automated Testing)
 
-پروژه دارای **۱۵۱ بررسی خودکار** جهت اطمینان از صحت اعتبارسنجی URLها، امنیت شبکه، عدم تزریق اسکریپت در PowerShell، هشینگ SHA-256، دانلود امن، بازنشانی Spotlight، کش در حافظه، خواندن فونت، هماهنگی قفل‌ها با تلاش مجدد، سرویس آب‌وهوا، مانیتورینگ سخت‌افزار و پایداری تم است:
+پروژه دارای **۱۷۰ بررسی خودکار** جهت اطمینان از صحت اعتبارسنجی URLها، امنیت شبکه، عدم تزریق اسکریپت در PowerShell، هشینگ SHA-256، دانلود امن، بازنشانی Spotlight، کش در حافظه، خواندن فونت، هماهنگی قفل‌ها با تلاش مجدد، سرویس آب‌وهوا، پایش سخت‌افزار و پایداری تم است:
 
 ```powershell
 dotnet run --project SahandNama.Tests\SahandNama.Tests.csproj
@@ -55,7 +55,7 @@ dotnet run --project SahandNama.Tests\SahandNama.Tests.csproj
 
 **خروجی مورد انتظار:**
 ```
-نتیجهٔ شمارش جاری بررسی‌ها در docs/audit-report.md ثبت می‌شود.
+نتیجهٔ بررسی‌های موفق در خروجی کنسول نمایش داده می‌شود.
 ```
 
 ---
@@ -65,7 +65,7 @@ dotnet run --project SahandNama.Tests\SahandNama.Tests.csproj
 برای تولید فایل اجرایی ۶۴ بیتی مستقل و کامپکت بدون نیاز به نصب دات‌نت:
 
 ```powershell
-dotnet publish SahandNama\SahandNama.csproj -c Release -r win-x64 --self-contained true -o artifacts\standalone
+dotnet publish SahandNama\SahandNama.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o output\standalone
 ```
 
 ---
@@ -73,9 +73,9 @@ dotnet publish SahandNama\SahandNama.csproj -c Release -r win-x64 --self-contain
 ## ۵. راهنمای افزودن منبع آنلاین جدید (Adding a New Source)
 
 برای افزودن یک گالری تصویر جدید:
-1. شناسه و نام منبع را در آرایه `SourceCatalog.Options` در [Sources.cs](file:///f:/Projects/SetWinWallpaper/SahandNama/Sources.cs) تعریف کنید.
+1. شناسه و نام منبع را در آرایه `SourceCatalog.Options` در [Sources.cs](../../SahandNama/Sources.cs) تعریف کنید.
 2. هاست دامنه منبع را در متد `SourceHttp.Validate` اضافه کنید (سیاست Allowlist سخت‌گیرانه).
 3. متد پارسر متناسب (JSON یا RSS/XML) را پیاده‌سازی کرده و در `FetchAsync` فراخوانی نمایید.
-4. تست اعتبارسنجی منبع جدید را در [SahandNama.Tests/Program.cs](file:///f:/Projects/SetWinWallpaper/SahandNama.Tests/Program.cs) اضافه کنید.
+4. تست اعتبارسنجی منبع جدید را در [SahandNama.Tests/Program.cs](../../SahandNama.Tests/Program.cs) اضافه کنید.
 
 </div>

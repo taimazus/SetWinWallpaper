@@ -43,6 +43,20 @@ jobs:
           Compress-Archive -Path "output/standalone/*" -DestinationPath "output/SahandNama-${ver}-win-x64.zip" -Force
           Copy-Item "output/standalone/SahandNama.exe" "output/SahandNama-${ver}-win-x64.exe" -Force
 
+      - name: Create SHA-256 checksums
+        shell: pwsh
+        run: |
+          $ver = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME } else { "v$(([xml](Get-Content SahandNama/SahandNama.csproj)).Project.PropertyGroup.Version)" }
+          $assets = @(
+            "output/SahandNama-${ver}-win-x64.exe",
+            "output/SahandNama-${ver}-win-x64.zip"
+          )
+          $lines = foreach ($asset in $assets) {
+            $file = Get-Item -LiteralPath $asset
+            "{0}  {1}" -f (Get-FileHash -Algorithm SHA256 -LiteralPath $asset).Hash.ToLowerInvariant(), $file.Name
+          }
+          Set-Content -LiteralPath "output/SHA256SUMS.txt" -Value $lines -Encoding utf8NoBOM
+
       - name: Upload Artifacts to Workflow
         uses: actions/upload-artifact@v4
         with:
@@ -56,10 +70,20 @@ jobs:
         shell: pwsh
         run: |
           $ver = if ($env:GITHUB_REF_NAME) { $env:GITHUB_REF_NAME } else { "v$(([xml](Get-Content SahandNama/SahandNama.csproj)).Project.PropertyGroup.Version)" }
+          $assets = @(
+            "output/SahandNama-${ver}-win-x64.exe",
+            "output/SahandNama-${ver}-win-x64.zip",
+            "output/SHA256SUMS.txt"
+          )
           gh release view $ver *> $null
           if ($LASTEXITCODE -eq 0) {
-            gh release upload $ver "output/SahandNama-${ver}-win-x64.exe" "output/SahandNama-${ver}-win-x64.zip"
+            gh release upload $ver @assets --clobber
           } else {
-            gh release create $ver "output/SahandNama-${ver}-win-x64.exe" "output/SahandNama-${ver}-win-x64.zip" --verify-tag --title "سهند نما $ver" --notes-file "docs/releases/$ver.fa.md" --latest
+            $faNotes = Get-Content -Raw -LiteralPath "docs/releases/$ver.fa.md"
+            $enNotes = Get-Content -Raw -LiteralPath "docs/releases/$ver.en.md"
+            $notesPath = Join-Path $env:RUNNER_TEMP "$ver-notes.md"
+            $notes = "$($faNotes.Trim())`n`n---`n`n$($enNotes.Trim())"
+            [System.IO.File]::WriteAllText($notesPath, $notes, [System.Text.UTF8Encoding]::new($false))
+            gh release create $ver @assets --verify-tag --title "سهند نما $ver" --notes-file $notesPath --latest
           }
           if ($LASTEXITCODE -ne 0) { throw 'Release publication failed.' }

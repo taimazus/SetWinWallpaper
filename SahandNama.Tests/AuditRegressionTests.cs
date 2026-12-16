@@ -20,6 +20,13 @@ internal static class AuditRegressionTests
         File.WriteAllText(outside, "preserve this document");
         var widgetXaml = File.ReadAllText(Path.Combine("SahandNama", "DesktopWidgetWindow.xaml"));
         var widgetCode = File.ReadAllText(Path.Combine("SahandNama", "DesktopWidgetWindow.xaml.cs"));
+        var coreCode = File.ReadAllText(Path.Combine("SahandNama", "Core.cs"));
+        var weatherChipStart = widgetXaml.IndexOf("<Border x:Name=\"WeatherChip\"", StringComparison.Ordinal);
+        var hardwareChipStart = widgetXaml.IndexOf("<Border x:Name=\"HardwareChip\"", StringComparison.Ordinal);
+        check(weatherChipStart >= 0 && hardwareChipStart > weatherChipStart &&
+              widgetXaml[weatherChipStart..hardwareChipStart].Contains("<Grid Background=\"Transparent\">", StringComparison.Ordinal) &&
+              widgetXaml[hardwareChipStart..].Contains("<Grid Background=\"Transparent\">", StringComparison.Ordinal),
+              "Weather and hardware hover targets include their complete transparent chip surfaces");
         check(widgetXaml.Contains("Header=\"🔄 به‌روزرسانی همهٔ اطلاعات ویجت\"") &&
               widgetXaml.Contains("Click=\"MenuRefreshWidget_Click\""),
               "Widget context menu exposes a full refresh action");
@@ -45,14 +52,48 @@ internal static class AuditRegressionTests
               widgetCode.Contains("HardwarePopup.IsOpen = true") &&
               widgetCode.Contains("UpdateHardwarePopup(hw)"),
               "Hardware popup opens on hover and uses live hardware samples");
+        check(widgetXaml.Contains("x:Name=\"WallpaperPopup\"") &&
+              widgetXaml.Contains("x:Name=\"WallpaperPreviewImage\"") &&
+              widgetXaml.Contains("x:Name=\"UpdateStatusText\"") &&
+              widgetXaml.Contains("Click=\"OpenWallpaperSource_Click\"") &&
+              widgetCode.Contains("SourceHttp.Validate(currentPhoto.SourcePage)") &&
+              widgetCode.Contains("BitmapDecoder.Create"),
+              "Wallpaper hover card shows local image details and validates source links");
+        check(widgetXaml.Contains("Click=\"CachedPreviousWallpaper_Click\"") &&
+              widgetXaml.Contains("Click=\"CachedNextWallpaper_Click\"") &&
+              widgetXaml.Contains("Click=\"ToggleWallpaperSchedule_Click\"") &&
+              coreCode.Contains("ShouldSkipScheduledUpdate(bool scheduled, bool paused)"),
+              "Wallpaper hover card exposes archive navigation and pausable scheduled updates");
         var mainXaml = File.ReadAllText(Path.Combine("SahandNama", "MainWindow.xaml"));
         var mainCode = File.ReadAllText(Path.Combine("SahandNama", "MainWindow.xaml.cs"));
         check(mainXaml.Contains("x:Name=\"WidgetWeatherOpacitySlider\"") &&
               mainCode.Contains("preferences.WidgetWeatherOpacity = WidgetWeatherOpacitySlider.Value / 100.0"),
               "Main application exposes weather popup transparency setting");
+        check(mainXaml.Contains("x:Name=\"WidgetWeatherRefreshBox\"") &&
+              mainCode.Contains("preferences.WidgetWeatherUpdateIntervalMinutes = weatherIntervalMinutes") &&
+              widgetCode.Contains("TimeSpan.FromMinutes(Math.Clamp(preferences.WidgetWeatherUpdateIntervalMinutes, 5, 60))") &&
+              widgetCode.Contains("WeatherService.GetWeatherAsync") &&
+              widgetCode.Contains("preferences.WidgetWeatherUpdateIntervalMinutes") &&
+              widgetCode.Contains("preferences.WidgetShowWeatherAirQuality"),
+              "Weather refresh interval setting is persisted and controls timer and cache");
+        check(WeatherService.IsSupportedRefreshIntervalMinutes(5) &&
+              WeatherService.IsSupportedRefreshIntervalMinutes(60) &&
+              !WeatherService.IsSupportedRefreshIntervalMinutes(1),
+              "Weather refresh interval choices enforce the network-friendly range");
+        check(HardwareMonitor.IsSupportedSampleIntervalSeconds(2) &&
+              HardwareMonitor.IsSupportedSampleIntervalSeconds(30) &&
+              !HardwareMonitor.IsSupportedSampleIntervalSeconds(1),
+              "Hardware sample interval choices enforce the supported range");
         check(mainXaml.Contains("x:Name=\"WidgetHardwareOpacitySlider\"") &&
               mainCode.Contains("preferences.WidgetHardwareOpacity = WidgetHardwareOpacitySlider.Value / 100.0"),
               "Main application exposes hardware popup transparency setting");
+        check(mainXaml.Contains("x:Name=\"WidgetWallpaperOpacitySlider\"") &&
+              mainXaml.Contains("x:Name=\"WidgetWeatherAirQualityCheck\"") &&
+              mainXaml.Contains("x:Name=\"WidgetDiskInfoCheck\"") &&
+              mainXaml.Contains("x:Name=\"WidgetNetworkInfoCheck\"") &&
+              mainXaml.Contains("x:Name=\"WallpaperSchedulePausedCheck\"") &&
+              mainCode.Contains("preferences.WidgetHardwareUpdateIntervalSeconds = hardwareIntervalSeconds"),
+              "Main application manages wallpaper, air-quality, disk, network and sampling options");
         var trayCode = File.ReadAllText(Path.Combine("SahandNama", "TrayManager.cs"));
         var appCode = File.ReadAllText(Path.Combine("SahandNama", "App.xaml.cs"));
         check(trayCode.Contains("Header = \"🔄 به‌روزرسانی همهٔ اطلاعات ویجت\"") &&
@@ -82,11 +123,62 @@ internal static class AuditRegressionTests
                   forecast.Forecast[3].PrecipitationProbability == 60,
                   "Weather forecast parser exposes four future days");
         }
+        using (var solarDocument = JsonDocument.Parse("""
+            {
+              "daily": {
+                "time": ["2026-12-16"],
+                "weather_code": [0],
+                "temperature_2m_max": [12.0],
+                "temperature_2m_min": [4.0],
+                "precipitation_probability_max": [0],
+                "sunrise": ["2026-12-16T07:11"],
+                "sunset": ["2026-12-16T16:52"],
+                "uv_index_max": [3.7]
+              }
+            }
+            """))
+        {
+            var solar = new WeatherInfo();
+            var parseForecast = typeof(WeatherService).GetMethod("ParseForecast", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+            parseForecast?.Invoke(null, [solarDocument.RootElement, solar]);
+            check(solar.Sunrise?.ToString("HH:mm") == "07:11" &&
+                  solar.Sunset?.ToString("HH:mm") == "16:52" &&
+                  solar.UvIndexMaximum == 3.7,
+                  "Weather forecast parser exposes sunrise, sunset and UV index");
+        }
+        using (var airQualityDocument = JsonDocument.Parse("""{"current":{"us_aqi":72,"pm2_5":12.4,"pm10":20.1}}"""))
+        {
+            var airQuality = new WeatherInfo();
+            var parseAirQuality = typeof(WeatherService).GetMethod("ParseAirQuality", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+            parseAirQuality?.Invoke(null, [airQualityDocument.RootElement, airQuality]);
+            check(airQuality.UsAirQualityIndex == 72 &&
+                  airQuality.FineParticulateMicrogramsPerCubicMeter == 12.4 &&
+                  airQuality.CoarseParticulateMicrogramsPerCubicMeter == 20.1 &&
+                  WeatherService.AirQualityDescription(72) == "متوسط",
+                  "Optional air-quality data parses AQI and particulate values");
+        }
         using (var visibilityDocument = JsonDocument.Parse("""{"visibility":31060.0}"""))
         {
             check(WeatherService.ParseVisibilityMeters(visibilityDocument.RootElement.GetProperty("visibility")) == 31060,
                   "Open-Meteo decimal visibility parses without dropping the forecast");
         }
+        var statusRoot = Path.Combine(root, "wallpaper-status");
+        Store.UpdateWallpaperUpdateStatus(status =>
+        {
+            status.LastAttemptAtUtc = DateTimeOffset.UtcNow;
+            status.LastSuccessfulAtUtc = status.LastAttemptAtUtc;
+            status.LastRunState = "Succeeded";
+        }, statusRoot);
+        check(Store.ReadWallpaperUpdateStatus(statusRoot).LastRunState == "Succeeded",
+              "Wallpaper update status persists independently of user settings");
+        var shouldSkipScheduledUpdate = typeof(WallpaperEngine).GetMethod("ShouldSkipScheduledUpdate", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+        var getNextScheduledRun = typeof(WallpaperEngine).GetMethod("GetNextScheduledRun", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+        check(shouldSkipScheduledUpdate?.Invoke(null, [true, true]) as bool? == true &&
+              shouldSkipScheduledUpdate?.Invoke(null, [false, true]) as bool? == false,
+              "Schedule pause skips only scheduled runs");
+        check(getNextScheduledRun?.Invoke(null, [new DateTime(2026, 12, 16, 8, 0, 0), new TimeOnly(9, 0)]) is DateTime nextRun &&
+              nextRun == new DateTime(2026, 12, 16, 9, 0, 0),
+              "Next scheduled update is calculated from local daily time");
         var store = Path.Combine(root, "store");
         Store.Write(Path.Combine(store, "archive.json"), new[] { new Photo { Id = "outside", FilePath = outside } });
         Diagnostics.RepairArchive(store);

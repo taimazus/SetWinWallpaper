@@ -47,6 +47,16 @@ public partial class MainWindow : Window
         // Desktop Widget rich controls initialization
         WidgetCityBox.ItemsSource = WeatherService.Cities.Select(c => c.PersianName).ToList();
         WidgetCityBox.SelectedItem = WeatherService.FindCity(preferences.WidgetCity).PersianName;
+        WidgetWeatherRefreshBox.SelectedIndex = WeatherService.SupportedRefreshIntervalMinutes
+            .ToList()
+            .IndexOf(preferences.WidgetWeatherUpdateIntervalMinutes);
+        if (WidgetWeatherRefreshBox.SelectedIndex < 0)
+            WidgetWeatherRefreshBox.SelectedIndex = 2;
+        WidgetHardwareRefreshBox.SelectedIndex = HardwareMonitor.SupportedSampleIntervalsSeconds
+            .ToList()
+            .IndexOf(preferences.WidgetHardwareUpdateIntervalSeconds);
+        if (WidgetHardwareRefreshBox.SelectedIndex < 0)
+            WidgetHardwareRefreshBox.SelectedIndex = 0;
         WidgetPinModeBox.SelectedIndex = preferences.WidgetPinMode switch { "Normal" => 1, "TopMost" => 2, _ => 0 };
         WidgetOpacitySlider.Value = Math.Round(Math.Clamp(preferences.WidgetOpacity, 0.0, 1.0) * 100.0);
         WidgetOpacityText.Text = (int)WidgetOpacitySlider.Value == 0 ? "۰٪ (بدون کادر)" : $"{(int)WidgetOpacitySlider.Value}%";
@@ -54,6 +64,8 @@ public partial class MainWindow : Window
         WidgetWeatherOpacityText.Text = $"{(int)WidgetWeatherOpacitySlider.Value}%";
         WidgetHardwareOpacitySlider.Value = Math.Round(Math.Clamp(preferences.WidgetHardwareOpacity, 0.2, 1.0) * 100.0);
         WidgetHardwareOpacityText.Text = $"{(int)WidgetHardwareOpacitySlider.Value}%";
+        WidgetWallpaperOpacitySlider.Value = Math.Round(Math.Clamp(preferences.WidgetWallpaperOpacity, 0.2, 1.0) * 100.0);
+        WidgetWallpaperOpacityText.Text = $"{(int)WidgetWallpaperOpacitySlider.Value}%";
         WidgetWeatherCheck.IsChecked = preferences.WidgetShowWeather;
         WidgetHardwareCheck.IsChecked = preferences.WidgetShowHardware;
         WidgetClockCheck.IsChecked = preferences.WidgetShowClock;
@@ -65,6 +77,11 @@ public partial class MainWindow : Window
         WidgetCompactModeCheck.IsChecked = preferences.WidgetCompactMode;
         WidgetWallpaperInfoCheck.IsChecked = preferences.WidgetShowWallpaperInfo;
         WidgetQuickActionsCheck.IsChecked = preferences.WidgetShowQuickActions;
+        WidgetWeatherSolarDetailsCheck.IsChecked = preferences.WidgetShowWeatherSolarDetails;
+        WidgetWeatherAirQualityCheck.IsChecked = preferences.WidgetShowWeatherAirQuality;
+        WidgetDiskInfoCheck.IsChecked = preferences.WidgetShowDiskInfo;
+        WidgetNetworkInfoCheck.IsChecked = preferences.WidgetShowNetworkInfo;
+        WallpaperSchedulePausedCheck.IsChecked = preferences.WallpaperSchedulePaused;
 
         Loaded += MainWindow_Loaded;
         Closing += MainWindow_Closing;
@@ -115,9 +132,30 @@ public partial class MainWindow : Window
         // Save widget customizations
         preferences.WidgetPinMode = (WidgetPinModeBox.SelectedItem as ComboBoxItem)?.Tag.ToString() ?? "Desktop";
         preferences.WidgetCity = WidgetCityBox.SelectedItem as string ?? "تهران";
+        if (!int.TryParse(
+                (WidgetWeatherRefreshBox.SelectedItem as ComboBoxItem)?.Tag?.ToString(),
+                NumberStyles.None,
+                CultureInfo.InvariantCulture,
+                out var weatherIntervalMinutes) ||
+            !WeatherService.IsSupportedRefreshIntervalMinutes(weatherIntervalMinutes))
+        {
+            throw new InvalidOperationException("بازهٔ به‌روزرسانی آب و هوا را انتخاب کنید.");
+        }
+        preferences.WidgetWeatherUpdateIntervalMinutes = weatherIntervalMinutes;
+        if (!int.TryParse(
+                (WidgetHardwareRefreshBox.SelectedItem as ComboBoxItem)?.Tag?.ToString(),
+                NumberStyles.None,
+                CultureInfo.InvariantCulture,
+                out var hardwareIntervalSeconds) ||
+            !HardwareMonitor.IsSupportedSampleIntervalSeconds(hardwareIntervalSeconds))
+        {
+            throw new InvalidOperationException("بازهٔ نمونه‌گیری سخت‌افزار را انتخاب کنید.");
+        }
+        preferences.WidgetHardwareUpdateIntervalSeconds = hardwareIntervalSeconds;
         preferences.WidgetOpacity = WidgetOpacitySlider.Value / 100.0;
         preferences.WidgetWeatherOpacity = WidgetWeatherOpacitySlider.Value / 100.0;
         preferences.WidgetHardwareOpacity = WidgetHardwareOpacitySlider.Value / 100.0;
+        preferences.WidgetWallpaperOpacity = WidgetWallpaperOpacitySlider.Value / 100.0;
         preferences.WidgetShowWeather = WidgetWeatherCheck.IsChecked == true;
         preferences.WidgetShowHardware = WidgetHardwareCheck.IsChecked == true;
         preferences.WidgetShowClock = WidgetClockCheck.IsChecked == true;
@@ -130,6 +168,11 @@ public partial class MainWindow : Window
         preferences.WidgetShowWallpaperInfo = WidgetWallpaperInfoCheck.IsChecked == true;
         preferences.WidgetShowQuickActions = WidgetQuickActionsCheck.IsChecked == true;
         preferences.WidgetCompactMode = WidgetCompactModeCheck.IsChecked == true;
+        preferences.WidgetShowWeatherSolarDetails = WidgetWeatherSolarDetailsCheck.IsChecked == true;
+        preferences.WidgetShowWeatherAirQuality = WidgetWeatherAirQualityCheck.IsChecked == true;
+        preferences.WidgetShowDiskInfo = WidgetDiskInfoCheck.IsChecked == true;
+        preferences.WidgetShowNetworkInfo = WidgetNetworkInfoCheck.IsChecked == true;
+        preferences.WallpaperSchedulePaused = WallpaperSchedulePausedCheck.IsChecked == true;
 
         var edited = Store.CloneSettings(preferences);
         preferences = Store.SaveEditorSettings(edited, editorBaseline);
@@ -157,6 +200,17 @@ public partial class MainWindow : Window
     {
         if (WidgetHardwareOpacityText != null)
             WidgetHardwareOpacityText.Text = $"{(int)e.NewValue}%";
+    }
+
+    void WidgetWallpaperOpacitySlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (WidgetWallpaperOpacityText != null)
+            WidgetWallpaperOpacityText.Text = $"{(int)e.NewValue}%";
+    }
+
+    public void SynchronizeSchedulePaused(bool paused)
+    {
+        WallpaperSchedulePausedCheck.IsChecked = paused;
     }
 
     void LoadArchive(string? root = null)
@@ -314,7 +368,7 @@ public partial class MainWindow : Window
     async void Archive_Click(object sender, RoutedEventArgs e) => await Work(() => { LoadArchive(); return Task.CompletedTask; }, "آرشیو محلی باز شد.");
     void Filter_Click(object sender, RoutedEventArgs e) => Filter();
     async void Import_Click(object sender, RoutedEventArgs e) => await Work(async () => { var imported = await Task.Run(() => WindowsIntegration.ImportSpotlight()); LoadArchive(); if (imported.Count == 0) throw new InvalidOperationException("تصویر مناسب در کش Spotlight یافت نشد."); }, "تصاویر موجود در کش Spotlight وارد شدند.");
-    async void Desktop_Click(object sender, RoutedEventArgs e) => await Work(() => { WindowsIntegration.SetDesktop(Selected.FilePath, FitBox.SelectedItem as string ?? "Fill"); Store.RecordDesktopPhoto(Selected); App.UpdateWidgetInfo(); return Task.CompletedTask; }, "تصویر دسکتاپ اعمال شد.");
+    async void Desktop_Click(object sender, RoutedEventArgs e) => await Work(() => { WindowsIntegration.SetDesktop(Selected.FilePath, FitBox.SelectedItem as string ?? "Fill"); Store.RecordDesktopPhoto(Selected); Store.RecordWallpaperUpdateSucceeded(); App.UpdateWidgetInfo(); return Task.CompletedTask; }, "تصویر دسکتاپ اعمال شد.");
     async void Lock_Click(object sender, RoutedEventArgs e) => await Work(async () => { await WindowsIntegration.SetLockScreenAsync(Selected.FilePath); }, "ویندوز درخواست تغییر تصویر لاک‌اسکرین را پذیرفت.");
 
     async Task ManagedLockAction(string action)
@@ -340,8 +394,20 @@ public partial class MainWindow : Window
     async void Export_Click(object sender, RoutedEventArgs e) => await Work(() => { var photo = Selected; var dialog = new SaveFileDialog { Filter = "Image (*.jpg)|*.jpg", FileName = photo.Date + "-" + photo.Id + ".jpg" }; if (dialog.ShowDialog(this) == true) File.Copy(photo.FilePath, dialog.FileName, true); return Task.CompletedTask; }, "عملیات ذخیره تصویر پایان یافت.");
     async void Save_Click(object sender, RoutedEventArgs e) => await Work(() => { SavePreferences(); return Task.CompletedTask; }, "تنظیمات ذخیره شد؛ برای تغییر ساعت، زمان‌بندی را نیز اصلاح کنید.");
     async void Update_Click(object sender, RoutedEventArgs e) => await Work(async () => { SavePreferences(); await new WallpaperEngine().UpdateAsync(); LoadArchive(); }, "به‌روزرسانی انتخاب‌های روزانه انجام شد.");
-    async void Schedule_Click(object sender, RoutedEventArgs e) => await Work(async () => { SavePreferences(); await WindowsIntegration.InstallScheduleAsync(preferences.DailyTime); }, "زمان‌بندی روزانه و هنگام ورود فعال شد.");
-    async void Unschedule_Click(object sender, RoutedEventArgs e) => await Work(async () => { await WindowsIntegration.RemoveScheduleAsync(); }, "زمان‌بندی حذف شد.");
+    async void Schedule_Click(object sender, RoutedEventArgs e) => await Work(async () =>
+    {
+        SavePreferences();
+        await WindowsIntegration.InstallScheduleAsync(preferences.DailyTime);
+        preferences = Store.UpdateSettings(p => p.WallpaperScheduleEnabled = true);
+        App.ApplyWidgetPreferences();
+    }, "زمان‌بندی روزانه و هنگام ورود فعال شد.");
+    async void Unschedule_Click(object sender, RoutedEventArgs e) => await Work(async () =>
+    {
+        await WindowsIntegration.RemoveScheduleAsync();
+        preferences = Store.UpdateSettings(p => { p.WallpaperScheduleEnabled = false; p.WallpaperSchedulePaused = false; });
+        WallpaperSchedulePausedCheck.IsChecked = false;
+        App.ApplyWidgetPreferences();
+    }, "زمان‌بندی حذف شد.");
 
     async void Diagnose_Click(object sender, RoutedEventArgs e) => await Work(async () =>
     {
@@ -394,6 +460,8 @@ public partial class MainWindow : Window
     {
         SavePreferences();
         await WindowsIntegration.InstallScheduleAsync(preferences.DailyTime);
+        preferences = Store.UpdateSettings(p => p.WallpaperScheduleEnabled = true);
+        App.ApplyWidgetPreferences();
     }, "زمان‌بندی روزانه با مسیر فعلی برنامه مجدداً تعمیر و ثبت شد.");
 
     async void Settings_Click(object sender, RoutedEventArgs e) => await Work(() => { WindowsIntegration.Open("ms-settings:lockscreen"); return Task.CompletedTask; }, "تنظیمات ویندوز باز شد.");

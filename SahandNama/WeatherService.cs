@@ -16,6 +16,12 @@ public sealed class WeatherInfo
     public double ApparentTemperatureC { get; set; }
     public double SurfacePressureHpa { get; set; }
     public int VisibilityMeters { get; set; }
+    public DateTime? Sunrise { get; set; }
+    public DateTime? Sunset { get; set; }
+    public double? UvIndexMaximum { get; set; }
+    public int? UsAirQualityIndex { get; set; }
+    public double? FineParticulateMicrogramsPerCubicMeter { get; set; }
+    public double? CoarseParticulateMicrogramsPerCubicMeter { get; set; }
     public DateTime LastUpdated { get; set; } = DateTime.MinValue;
     public bool IsSuccess { get; set; }
     public List<WeatherForecastDay> Forecast { get; } = [];
@@ -82,8 +88,13 @@ public static class WeatherService
 
     static WeatherInfo? cachedWeather;
     static string? cachedCity;
+    static bool cachedIncludesAirQuality;
     static DateTime lastFetchTime = DateTime.MinValue;
     static readonly HttpClient client = new() { Timeout = TimeSpan.FromSeconds(10) };
+    public static readonly IReadOnlyList<int> SupportedRefreshIntervalMinutes = [5, 10, 15, 30, 60];
+
+    public static bool IsSupportedRefreshIntervalMinutes(int minutes)
+        => SupportedRefreshIntervalMinutes.Contains(minutes);
 
     public static CityLocation FindCity(string cityName)
     {
@@ -97,10 +108,12 @@ public static class WeatherService
         return found ?? Cities[0];
     }
 
-    public static async Task<WeatherInfo> GetWeatherAsync(string cityName, bool forceRefresh = false)
+    public static async Task<WeatherInfo> GetWeatherAsync(string cityName, bool forceRefresh = false, int cacheDurationMinutes = 15, bool includeAirQuality = false)
     {
         var city = FindCity(cityName);
-        if (!forceRefresh && cachedWeather != null && cachedCity == city.PersianName && (DateTime.UtcNow - lastFetchTime).TotalMinutes < 15)
+        var cacheDuration = TimeSpan.FromMinutes(Math.Clamp(cacheDurationMinutes, 5, 60));
+        if (!forceRefresh && cachedWeather != null && cachedCity == city.PersianName &&
+            (!includeAirQuality || cachedIncludesAirQuality) && DateTime.UtcNow - lastFetchTime < cacheDuration)
         {
             return cachedWeather;
         }
@@ -110,7 +123,7 @@ public static class WeatherService
         try
         {
             var url = string.Format(CultureInfo.InvariantCulture,
-                "https://api.open-meteo.com/v1/forecast?latitude={0:F4}&longitude={1:F4}&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,surface_pressure,visibility&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&forecast_days=5&timezone=auto",
+                "https://api.open-meteo.com/v1/forecast?latitude={0:F4}&longitude={1:F4}&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,surface_pressure,visibility&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset,uv_index_max&forecast_days=5&timezone=auto",
                 city.Latitude, city.Longitude);
 
             using var response = await client.GetAsync(url);
@@ -149,11 +162,26 @@ public static class WeatherService
 
                 info.LastUpdated = DateTime.Now;
                 info.IsSuccess = true;
-                cachedWeather = info;
-                cachedCity = city.PersianName;
-                lastFetchTime = DateTime.UtcNow;
             }
             ParseForecast(doc.RootElement, info);
+            if (info.IsSuccess && includeAirQuality)
+            {
+                try
+                {
+                    await UpdateAirQualityAsync(city, info);
+                }
+                catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or InvalidOperationException or IOException)
+                {
+                    Store.Log($"Weather air quality fetch warning ({city.PersianName}): {ex.Message}");
+                }
+            }
+            if (info.IsSuccess)
+            {
+                cachedWeather = info;
+                cachedCity = city.PersianName;
+                cachedIncludesAirQuality = includeAirQuality;
+                lastFetchTime = DateTime.UtcNow;
+            }
         }
         catch (Exception ex)
         {
@@ -169,6 +197,39 @@ public static class WeatherService
     internal static int ParseVisibilityMeters(JsonElement visibility)
         => (int)Math.Round(visibility.GetDouble());
 
+    static async Task UpdateAirQualityAsync(CityLocation city, WeatherInfo info)
+    {
+        var url = string.Format(CultureInfo.InvariantCulture,
+            "https://air-quality-api.open-meteo.com/v1/air-quality?latitude={0:F4}&longitude={1:F4}&current=us_aqi,pm2_5,pm10&timezone=auto",
+            city.Latitude, city.Longitude);
+        using var response = await client.GetAsync(url);
+        response.EnsureSuccessStatusCode();
+        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        ParseAirQuality(document.RootElement, info);
+    }
+
+    internal static void ParseAirQuality(JsonElement root, WeatherInfo info)
+    {
+        if (!root.TryGetProperty("current", out var current)) return;
+        if (current.TryGetProperty("us_aqi", out var aqi) && aqi.ValueKind == JsonValueKind.Number)
+            info.UsAirQualityIndex = (int)Math.Round(aqi.GetDouble());
+        if (current.TryGetProperty("pm2_5", out var pm25) && pm25.ValueKind == JsonValueKind.Number)
+            info.FineParticulateMicrogramsPerCubicMeter = pm25.GetDouble();
+        if (current.TryGetProperty("pm10", out var pm10) && pm10.ValueKind == JsonValueKind.Number)
+            info.CoarseParticulateMicrogramsPerCubicMeter = pm10.GetDouble();
+    }
+
+    internal static string AirQualityDescription(int? index) => index switch
+    {
+        null => "نامشخص",
+        <= 50 => "خوب",
+        <= 100 => "متوسط",
+        <= 150 => "ناسالم برای گروه‌های حساس",
+        <= 200 => "ناسالم",
+        <= 300 => "بسیار ناسالم",
+        _ => "خطرناک"
+    };
+
     static void ParseForecast(JsonElement root, WeatherInfo info)
     {
         if (!root.TryGetProperty("daily", out var daily) ||
@@ -179,6 +240,16 @@ public static class WeatherService
             !daily.TryGetProperty("precipitation_probability_max", out var precipitation)) return;
 
         var count = new[] { dates.GetArrayLength(), codes.GetArrayLength(), maximums.GetArrayLength(), minimums.GetArrayLength(), precipitation.GetArrayLength() }.Min();
+        if (daily.TryGetProperty("sunrise", out var sunrises) && sunrises.GetArrayLength() > 0 &&
+            DateTime.TryParse(sunrises[0].GetString(), CultureInfo.InvariantCulture, DateTimeStyles.None, out var sunrise))
+            info.Sunrise = sunrise;
+        if (daily.TryGetProperty("sunset", out var sunsets) && sunsets.GetArrayLength() > 0 &&
+            DateTime.TryParse(sunsets[0].GetString(), CultureInfo.InvariantCulture, DateTimeStyles.None, out var sunset))
+            info.Sunset = sunset;
+        if (daily.TryGetProperty("uv_index_max", out var uvIndexes) && uvIndexes.GetArrayLength() > 0 &&
+            uvIndexes[0].ValueKind == JsonValueKind.Number)
+            info.UvIndexMaximum = uvIndexes[0].GetDouble();
+
         for (var index = 1; index < count; index++)
         {
             if (!DateTime.TryParse(dates[index].GetString(), CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)) continue;

@@ -231,7 +231,7 @@ internal static class Program
             Check(new Typeface(window.FontFamily, FontStyles.Normal, FontWeights.Normal, FontStretches.Normal).TryGetGlyphTypeface(out var embeddedFont) && embeddedFont.FontUri.ToString().Contains("Vazirmatn", StringComparison.OrdinalIgnoreCase), "Vazirmatn resolves from embedded font resource");
             var (resolvedExe, resolvedArgs) = WindowsIntegration.GetUpdateCommandLine();
             Check(!string.IsNullOrWhiteSpace(resolvedExe) && resolvedArgs.Contains("--update"), "GetUpdateCommandLine resolves valid executable and arguments");
-            Check(window.FlowDirection == FlowDirection.RightToLeft && Brand.Version == "1.8.4" && window.Icon != null, "RTL, release version 1.8.4 and application icon");
+            Check(window.FlowDirection == FlowDirection.RightToLeft && Brand.Version == "1.9.0" && window.Icon != null, "RTL, release version 1.9.0 and application icon");
 
             // Test Persian, Gregorian & Hijri Date Calendars
             var testDate = new DateTime(2026, 9, 29);
@@ -254,6 +254,15 @@ internal static class Program
                 WidgetOpacity = 0.85,
                 WidgetWeatherOpacity = 0.72,
                 WidgetHardwareOpacity = 0.68,
+                WidgetWallpaperOpacity = 0.64,
+                WidgetWeatherUpdateIntervalMinutes = 30,
+                WidgetHardwareUpdateIntervalSeconds = 10,
+                WidgetShowWeatherSolarDetails = false,
+                WidgetShowWeatherAirQuality = true,
+                WidgetShowDiskInfo = false,
+                WidgetShowNetworkInfo = true,
+                WallpaperScheduleEnabled = true,
+                WallpaperSchedulePaused = true,
                 WidgetPinMode = "Desktop",
                 WidgetShowWeather = true,
                 WidgetCity = "تبریز",
@@ -262,7 +271,14 @@ internal static class Program
             var prefsPath = Path.Combine(root, "modern-prefs.json");
             Store.Write(prefsPath, modernPrefs);
             var readModern = Store.Read(prefsPath, new Preferences());
-            Check(readModern.EnableGlobalHotkeys && readModern.ShowDesktopWidget && readModern.SyncWindowsAccentColor && readModern.WidgetOpacity == 0.85 && readModern.WidgetWeatherOpacity == 0.72 && readModern.WidgetHardwareOpacity == 0.68 && readModern.WidgetCity == "تبریز", "Modern features and widget preferences persistence");
+            Check(readModern.EnableGlobalHotkeys && readModern.ShowDesktopWidget && readModern.SyncWindowsAccentColor &&
+                  readModern.WidgetOpacity == 0.85 && readModern.WidgetWeatherOpacity == 0.72 &&
+                  readModern.WidgetHardwareOpacity == 0.68 && readModern.WidgetWallpaperOpacity == 0.64 &&
+                  readModern.WidgetWeatherUpdateIntervalMinutes == 30 && readModern.WidgetHardwareUpdateIntervalSeconds == 10 &&
+                  !readModern.WidgetShowWeatherSolarDetails && readModern.WidgetShowWeatherAirQuality &&
+                  !readModern.WidgetShowDiskInfo && readModern.WidgetShowNetworkInfo &&
+                  readModern.WallpaperScheduleEnabled == true && readModern.WallpaperSchedulePaused &&
+                  readModern.WidgetCity == "تبریز", "Modern features and widget preferences persistence");
 
             // Test Weather Service city lookup & mapping
             var tehran = WeatherService.FindCity("تهران");

@@ -26,6 +26,8 @@ public sealed class Preferences
     public bool Desktop { get; set; } = true;
     public bool LockScreen { get; set; }
     public string DailyTime { get; set; } = "09:00";
+    public bool? WallpaperScheduleEnabled { get; set; }
+    public bool WallpaperSchedulePaused { get; set; }
     public bool IsServerMode { get; set; }
     public string ServerShareName { get; set; } = "Wallpapers";
     public List<string> Favorites { get; set; } = [];
@@ -38,6 +40,9 @@ public sealed class Preferences
     public double WidgetOpacity { get; set; } = 0.95;
     public double WidgetWeatherOpacity { get; set; } = 0.75;
     public double WidgetHardwareOpacity { get; set; } = 0.75;
+    public double WidgetWallpaperOpacity { get; set; } = 0.75;
+    public int WidgetWeatherUpdateIntervalMinutes { get; set; } = 15;
+    public int WidgetHardwareUpdateIntervalSeconds { get; set; } = 2;
     public string WidgetPinMode { get; set; } = "Desktop"; // "Desktop", "Normal", "TopMost"
     public bool WidgetShowClock { get; set; } = true;
     public bool WidgetShowWallpaperInfo { get; set; } = true;
@@ -51,6 +56,18 @@ public sealed class Preferences
     public bool WidgetAutostart { get; set; } = false;
     public bool WidgetCompactMode { get; set; } = false;
     public bool WidgetShowSeconds { get; set; } = true;
+    public bool WidgetShowWeatherSolarDetails { get; set; } = true;
+    public bool WidgetShowWeatherAirQuality { get; set; }
+    public bool WidgetShowDiskInfo { get; set; } = true;
+    public bool WidgetShowNetworkInfo { get; set; } = true;
+}
+
+public sealed class WallpaperUpdateStatus
+{
+    public DateTimeOffset? LastAttemptAtUtc { get; set; }
+    public DateTimeOffset? LastSuccessfulAtUtc { get; set; }
+    public string? LastError { get; set; }
+    public string LastRunState { get; set; } = "Unknown";
 }
 
 public sealed class Photo
@@ -86,6 +103,29 @@ public static class Store
     }
     public static Preferences Settings => Read(Path.Combine(Root, "settings.json"), new Preferences());
     public static void Save(Preferences settings) => Write(Path.Combine(Root, "settings.json"), settings);
+    public static WallpaperUpdateStatus ReadWallpaperUpdateStatus(string? root = null)
+        => Read(Path.Combine(root ?? Root, "wallpaper-update-status.json"), new WallpaperUpdateStatus());
+    public static WallpaperUpdateStatus UpdateWallpaperUpdateStatus(Action<WallpaperUpdateStatus> update, string? root = null)
+    {
+        root ??= Root;
+        var path = Path.Combine(root, "wallpaper-update-status.json");
+        using var gate = AcquireLockAsync(path + ".lock").GetAwaiter().GetResult();
+        var status = Read(path, new WallpaperUpdateStatus());
+        update(status);
+        Write(path, status);
+        return status;
+    }
+    public static void RecordWallpaperUpdateSucceeded()
+    {
+        var now = DateTimeOffset.UtcNow;
+        UpdateWallpaperUpdateStatus(status =>
+        {
+            status.LastAttemptAtUtc = now;
+            status.LastSuccessfulAtUtc = now;
+            status.LastError = null;
+            status.LastRunState = "Succeeded";
+        });
+    }
     public static Preferences ReadSettingsForStartup(string? root = null)
     {
         root ??= Root;
@@ -291,7 +331,56 @@ public sealed class BingClient
 
 public sealed class WallpaperEngine
 {
+    internal static bool ShouldSkipScheduledUpdate(bool scheduled, bool paused) => scheduled && paused;
+
+    internal static DateTime GetNextScheduledRun(DateTime now, TimeOnly dailyTime)
+    {
+        var next = now.Date.Add(dailyTime.ToTimeSpan());
+        return next <= now ? next.AddDays(1) : next;
+    }
+
     public async Task UpdateAsync(bool scheduled = false)
+    {
+        var now = DateTimeOffset.UtcNow;
+        if (ShouldSkipScheduledUpdate(scheduled, Store.Settings.WallpaperSchedulePaused))
+        {
+            Store.UpdateWallpaperUpdateStatus(status =>
+            {
+                status.LastAttemptAtUtc = now;
+                status.LastRunState = "Paused";
+            });
+            Store.Log("Scheduled wallpaper update skipped because the schedule is paused.");
+            return;
+        }
+
+        Store.UpdateWallpaperUpdateStatus(status =>
+        {
+            status.LastAttemptAtUtc = now;
+            status.LastRunState = "Running";
+        });
+
+        try
+        {
+            await UpdateCoreAsync(scheduled);
+            Store.UpdateWallpaperUpdateStatus(status =>
+            {
+                status.LastSuccessfulAtUtc = DateTimeOffset.UtcNow;
+                status.LastError = null;
+                status.LastRunState = "Succeeded";
+            });
+        }
+        catch (Exception ex)
+        {
+            Store.UpdateWallpaperUpdateStatus(status =>
+            {
+                status.LastError = ex.Message;
+                status.LastRunState = "Failed";
+            });
+            throw;
+        }
+    }
+
+    async Task UpdateCoreAsync(bool scheduled)
     {
         Directory.CreateDirectory(Store.Root);
         await using var gate = await Store.AcquireLockAsync(Path.Combine(Store.Root, "update.lock"), 10);

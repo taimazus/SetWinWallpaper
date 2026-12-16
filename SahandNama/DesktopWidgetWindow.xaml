@@ -290,7 +290,7 @@
    <WrapPanel x:Name="ChipsWrap" Margin="0,0,0,8" VerticalAlignment="Center">
     <!-- Weather Chip -->
     <Border x:Name="WeatherChip" Background="#26002033" BorderBrush="#334A80A3" BorderThickness="1" CornerRadius="8" Padding="7,4" Margin="0,0,8,4" Cursor="Hand" MouseLeftButtonDown="WeatherChip_MouseLeftButtonDown" MouseEnter="WeatherChip_MouseEnter" MouseLeave="WeatherChip_MouseLeave">
-     <Grid>
+     <Grid Background="Transparent">
       <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
        <TextBlock x:Name="WeatherIconText" Text="🌤️" FontFamily="Segoe UI Emoji, Segoe UI, Vazirmatn" FontSize="14" Margin="0,0,5,0" VerticalAlignment="Center"/>
        <StackPanel VerticalAlignment="Center">
@@ -317,6 +317,8 @@
           <StackPanel><TextBlock x:Name="TooltipFeelsLikeText" Style="{StaticResource WeatherMetricText}"/><TextBlock x:Name="TooltipHumidityText" Style="{StaticResource WeatherMetricText}"/><TextBlock x:Name="TooltipVisibilityText" Style="{StaticResource WeatherMetricText}"/></StackPanel>
           <StackPanel Grid.Column="1"><TextBlock x:Name="TooltipWindText" Style="{StaticResource WeatherMetricText}"/><TextBlock x:Name="TooltipPressureText" Style="{StaticResource WeatherMetricText}"/><TextBlock x:Name="TooltipUpdatedText" Style="{StaticResource WeatherMetricText}"/></StackPanel>
          </Grid>
+          <TextBlock x:Name="WeatherSolarDetailsText" FontSize="10" Foreground="#A9EBD9" Margin="0,8,0,0"/>
+          <TextBlock x:Name="WeatherAirQualityText" FontSize="10" Foreground="#D9EAF2" Margin="0,4,0,0"/>
          <TextBlock Text="پیش‌بینی روزهای آینده" FontSize="12" FontWeight="SemiBold" Foreground="#A9EBD9" Margin="0,12,0,7"/>
          <StackPanel x:Name="ForecastDaysPanel"/>
          <Button x:Name="TooltipRefreshButton" Content="🔄 به‌روزرسانی همهٔ اطلاعات" Click="TooltipRefresh_Click" HorizontalAlignment="Stretch" Margin="0,10,0,0"/>
@@ -328,7 +330,7 @@
 
     <!-- Hardware Monitor Chip -->
     <Border x:Name="HardwareChip" Background="#26002033" BorderBrush="#334A80A3" BorderThickness="1" CornerRadius="8" Padding="7,4" Margin="0,0,0,4" Cursor="Hand" MouseEnter="HardwareChip_MouseEnter" MouseLeave="HardwareChip_MouseLeave">
-     <Grid>
+     <Grid Background="Transparent">
       <StackPanel VerticalAlignment="Center" FlowDirection="LeftToRight">
        <TextBlock x:Name="CpuText" Text="CPU: 12%" FontSize="10" FontWeight="SemiBold" Foreground="#F5D061" TextTrimming="CharacterEllipsis"/>
        <TextBlock x:Name="RamAndBatteryText" Text="RAM: 42% (6.8/16 GB)" FontSize="9" Foreground="#95CBE8" TextTrimming="CharacterEllipsis"/>
@@ -339,7 +341,7 @@
         <StackPanel>
          <Grid Margin="0,0,0,10">
           <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-          <StackPanel><TextBlock Text="وضعیت لحظه‌ای سخت‌افزار" FontSize="16" FontWeight="Bold"/><TextBlock Text="به‌روزرسانی هر ۲ ثانیه" FontSize="10" Foreground="#92C8D9"/></StackPanel>
+          <StackPanel><TextBlock Text="وضعیت لحظه‌ای سخت‌افزار" FontSize="16" FontWeight="Bold"/><TextBlock x:Name="HardwareRefreshIntervalText" FontSize="10" Foreground="#92C8D9"/></StackPanel>
           <TextBlock Grid.Column="1" Text="🖥️" FontFamily="Segoe UI Emoji, Segoe UI, Vazirmatn" FontSize="30" VerticalAlignment="Center"/>
          </Grid>
          <Border Height="1" Background="#305FCBB5" Margin="0,0,0,9"/>
@@ -349,6 +351,8 @@
          <TextBlock x:Name="HardwarePopupProcessorText" Style="{StaticResource WeatherMetricText}" Text="⚙️ هسته‌های پردازنده: --"/>
          <TextBlock x:Name="HardwarePopupUptimeText" Style="{StaticResource WeatherMetricText}" Text="🕒 زمان فعالیت: --"/>
          <TextBlock x:Name="HardwarePopupUpdatedText" Style="{StaticResource WeatherMetricText}" Text="🔄 به‌روزرسانی: --"/>
+         <TextBlock x:Name="HardwarePopupDiskText" Style="{StaticResource WeatherMetricText}"/>
+         <TextBlock x:Name="HardwarePopupNetworkText" Style="{StaticResource WeatherMetricText}"/>
          <Button x:Name="HardwarePopupRefreshButton" Content="🔄 به‌روزرسانی اکنون" Click="HardwarePopupRefresh_Click" HorizontalAlignment="Stretch" Margin="0,10,0,0"/>
         </StackPanel>
        </Border>
@@ -358,8 +362,8 @@
    </WrapPanel>
 
    <!-- 3. Active Wallpaper Info Card -->
-   <Border x:Name="WallpaperPanel" Background="#26000000" BorderBrush="#33406B87" BorderThickness="1" CornerRadius="10" Padding="8" Margin="0,0,0,8" MaxWidth="380">
-    <Grid>
+   <Border x:Name="WallpaperPanel" Background="#26000000" BorderBrush="#33406B87" BorderThickness="1" CornerRadius="10" Padding="8" Margin="0,0,0,8" MaxWidth="380" Cursor="Hand" MouseEnter="WallpaperCard_MouseEnter" MouseLeave="WallpaperCard_MouseLeave">
+    <Grid Background="Transparent">
      <Grid.ColumnDefinitions>
       <ColumnDefinition Width="Auto"/>
       <ColumnDefinition Width="*"/>
@@ -371,12 +375,39 @@
       <TextBlock x:Name="WallpaperTitleText" Text="سهند نما • والپیپر فعال روز" FontSize="12" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" MaxHeight="34"/>
       <TextBlock x:Name="WallpaperCreditText" Text="منظره هوشمند ویندوز" FontSize="10" Foreground="#8FB7CC" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
      </StackPanel>
+     <Popup x:Name="WallpaperPopup" Placement="Bottom" HorizontalOffset="8" VerticalOffset="5" AllowsTransparency="True" StaysOpen="True" PopupAnimation="Fade">
+      <Border x:Name="WallpaperPopupBorder" Width="350" Padding="14" CornerRadius="18" Background="#E6162938" BorderBrush="#805FCBB5" BorderThickness="1" FlowDirection="RightToLeft" MouseEnter="WallpaperPopup_MouseEnter" MouseLeave="WallpaperPopup_MouseLeave">
+       <Border.Effect><DropShadowEffect Color="#000000" BlurRadius="28" ShadowDepth="7" Opacity="0.7"/></Border.Effect>
+       <StackPanel>
+        <Image x:Name="WallpaperPreviewImage" Height="140" Stretch="UniformToFill" Visibility="Collapsed" Margin="0,0,0,8"/>
+        <TextBlock x:Name="WallpaperDetailsText" FontSize="10" Foreground="#B8D3E1" TextWrapping="Wrap" Margin="0,0,0,8"/>
+        <Border Background="#1F5FCBB5" CornerRadius="8" Padding="9" Margin="0,0,0,6">
+         <StackPanel>
+          <TextBlock x:Name="UpdateStatusText" FontSize="10" Foreground="#A9EBD9" TextWrapping="Wrap"/>
+          <TextBlock x:Name="WeatherConnectivityText" FontSize="10" Foreground="#A6EBF8" Margin="0,3,0,0"/>
+          <TextBlock x:Name="UpdateErrorText" FontSize="10" Foreground="#FF9B9B" TextWrapping="Wrap" Margin="0,4,0,0" Visibility="Collapsed"/>
+         </StackPanel>
+        </Border>
+        <WrapPanel HorizontalAlignment="Center">
+         <Button Content="قبلی از آرشیو" Click="CachedPreviousWallpaper_Click"/>
+         <Button Content="بعدی از آرشیو" Click="CachedNextWallpaper_Click"/>
+         <Button x:Name="WallpaperPopupFavoriteButton" Content="علاقه‌مندی ❤️" Click="Favorite_Click"/>
+         <Button x:Name="WallpaperSourceButton" Content="صفحهٔ منبع" Click="OpenWallpaperSource_Click"/>
+        </WrapPanel>
+        <WrapPanel HorizontalAlignment="Center">
+         <Button x:Name="WallpaperScheduleButton" Content="توقف زمان‌بندی" Click="ToggleWallpaperSchedule_Click"/>
+         <Button Content="تنظیمات زمان‌بندی…" Click="OpenApp_Click"/>
+        </WrapPanel>
+       </StackPanel>
+      </Border>
+     </Popup>
     </Grid>
    </Border>
 
    <!-- 4. Footer: Quick Action Controls (Auto-Flowing WrapPanel) -->
    <WrapPanel x:Name="QuickActionsPanel" Orientation="Horizontal" HorizontalAlignment="Right">
     <Button Content="تصویر بعدی 🎲" Click="NextWallpaper_Click" ToolTip="دریافت و اعمال تصویر بعدی (Win+Alt+W)"/>
+     <Button Content="تصویر قبلی ◀" Click="CachedPreviousWallpaper_Click" ToolTip="بازگشت به تصویر قبلی موجود در آرشیو"/>
     <Button x:Name="FavoriteBtn" Content="علاقه‌مندی ❤️" Click="Favorite_Click" ToolTip="افزودن به علاقه‌مندی‌ها (Win+Alt+S)"/>
     <Button Content="رنگ تم 🎨" Click="SyncAccent_Click" ToolTip="هماهنگ‌سازی رنگ تم ویندوز با والپیپر"/>
     <Button Content="سهند نما ⚙" Click="OpenApp_Click" ToolTip="باز کردن پنجره اصلی برنامه"/>

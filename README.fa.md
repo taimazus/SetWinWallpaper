@@ -4,7 +4,7 @@
   <img src="docs/assets/banner.png" alt="Sahand Nama Header Banner — سهند نما" width="100%" style="border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.35); margin-bottom: 20px;" />
 </p>
 
-# سهند نما | Sahand Nama (نسخه 1.8.4)
+# سهند نما | Sahand Nama (نسخه 1.9.0)
 
 **سامانه جامع، هوشمند و سازمانی مدیریت و به‌روزرسانی تصاویر پس‌زمینه و صفحه قفل ویندوز همراه با ویجت دسکتاپ شیشه‌ای، آب‌وهوا و پایش سیستم**
 *طراحی و توسعه توسط شرکت راهکار الکترونیک سهند — [https://irres.ir](https://irres.ir)*
@@ -23,8 +23,9 @@
 
 | نوع فایل | لینک دانلود مستقیم از گیت‌هاب | حجم تقریبی | مناسب برای |
 | :--- | :--- | :--- | :--- |
-| 🚀 **فایل اجرایی مستقل (EXE)** | [**دانلود SahandNama-v1.8.4-win-x64.exe**](https://github.com/taimazus/SetWinWallpaper/releases/download/v1.8.4/SahandNama-v1.8.4-win-x64.exe) | ~۱۴۰ مگابایت | اجرای فوری با یک کلیک بدون نیاز به نصب |
-| 📦 **بسته پرتابل فشرده (ZIP)** | [**دانلود SahandNama-v1.8.4-win-x64.zip**](https://github.com/taimazus/SetWinWallpaper/releases/download/v1.8.4/SahandNama-v1.8.4-win-x64.zip) | ~۶۱ مگابایت | پکیج کامل شامل اسکریپت‌های PowerShell و راهنما |
+| 🚀 **فایل اجرایی مستقل (EXE)** | [**دانلود SahandNama-v1.9.0-win-x64.exe**](https://github.com/taimazus/SetWinWallpaper/releases/download/v1.9.0/SahandNama-v1.9.0-win-x64.exe) | حجم در صفحه انتشار | اجرای فوری با یک کلیک بدون نیاز به نصب |
+| 📦 **بسته پرتابل فشرده (ZIP)** | [**دانلود SahandNama-v1.9.0-win-x64.zip**](https://github.com/taimazus/SetWinWallpaper/releases/download/v1.9.0/SahandNama-v1.9.0-win-x64.zip) | حجم در صفحه انتشار | پکیج کامل شامل فایل‌های برنامه و راهنما |
+| 🔐 **هش‌های SHA-256** | [**دانلود SHA256SUMS.txt**](https://github.com/taimazus/SetWinWallpaper/releases/download/v1.9.0/SHA256SUMS.txt) | — | بررسی صحت فایل‌های دانلودشده |
 | 🏷️ **صفحه انتشار نسخه‌ها** | [**مشاهده تمام Releaseها در گیت‌هاب**](https://github.com/taimazus/SetWinWallpaper/releases) | — | تاریخچه تغییرات و دسترسی به تمام نسخه‌ها |
 
 ---
@@ -47,7 +48,7 @@ graph LR
         E["USGS Earth as Art"]
     end
 
-    subgraph Engine ["هاب مرکزی سهند نما v1.8.4"]
+    subgraph Engine ["هاب مرکزی سهند نما v1.9.0"]
         Core["موتور دریافت، کش سریع، استخراج پالت رنگی و کارت گرافیکی"]
     end
 
@@ -89,7 +90,7 @@ graph LR
 
 ---
 
-## ✨ امکانات برجسته نسخه 1.8.4
+## ✨ امکانات برجسته نسخه 1.9.0
 
 1. 🪟 **ویجت دسکتاپ شیشه‌ای مات با تقویم سه‌گانه، جانمایی هوشمند و استارت‌آپ ویندوز (Triple Calendar & Zero-Gap Acrylic Glass):**
    - افکت بلوری و شیشه‌ای عمیق مات بر پایه API بومی `SetWindowCompositionAttribute` و شتاب‌یافته با GPU.
@@ -98,8 +99,10 @@ graph LR
    - **حالت نمایش فشرده (Compact Mode) و ثانیه‌شمار:** دکمه سوئیچ سریع `🗕` جهت تبدیل آنی ویجت به یک نوار شیشه‌ای مات و مینیمال دسکتاپ، همراه با امکان خاموش/روشن کردن ثانیه‌شمار ساعت دیجیتال.
    - **راه‌اندازی خودکار در استارت‌آپ ویندوز (Autostart on Boot):** امکان اجرای خودکار ویجت به همراه ویندوز از طریق رجیستری کاربر (`HKCU\...\Run`) با سوییچ `--widget` و قابلیت فعال/غیرفعال‌سازی سریع از منوی راست‌کلیک و تنظیمات برنامه.
    - تنظیم دقیق میزان شفافیت پس‌زمینه از ۰٪ (شناور کامل و مستقیم روی والپیپر دسکتاپ بدون باکس و کادر) تا ۱۰۰٪ (شیشه مات غلیظ).
-   - وضعیت زنده آب‌وهوا با آیکون، Tooltip تعاملی، پیش‌بینی چهار روز آینده و تنظیم مستقل شفافیت کارت.
-   - پایش زنده مصرف پردازنده (CPU)، حافظه RAM و باتری لپ‌تاپ با کارت Hover شیشه‌ای، آیکون‌های خوانا، به‌روزرسانی هر ۲ ثانیه و تنظیم شفافیت.
+   - کارت آب‌وهوا با پیش‌بینی چهار روز آینده، طلوع/غروب و UV؛ کیفیت هوا اختیاری و بازهٔ به‌روزرسانی و شفافیت قابل تنظیم.
+   - کارت سخت‌افزار برای CPU، RAM، باتری، فضای آزاد دیسک و سرعت شبکه با بازهٔ نمونه‌گیری و شفافیت قابل تنظیم.
+   - کارت والپیپر با پیش‌نمایش، پیمایش آرشیو، علاقه‌مندی، پیوند منبع و وضعیت آخرین اجرا؛ امکان مکث زمان‌بندی بدون حذف Task ویندوز.
+   - به‌روزرسانی کامل اطلاعات ویجت از منوی ویجت یا سینی ویندوز؛ تنظیم جداگانهٔ نمایش جزئیات و شفافیت هر کارت.
    - حالت‌های ۳ گانه الصاق: چسبیده به پس‌زمینه دسکتاپ (`Desktop`)، پنجره عادی (`Normal`) یا همیشه رو (`TopMost`).
    - قابلیت جابجایی آزاد با ماوس و چسبندگی هوشمند به لبه‌های مانیتور (Edge Snapping).
 2. 🔔 **سینی کنار ساعت ویندوز و خروج دوگانه (System Tray & Dual Exit):**
@@ -138,11 +141,11 @@ graph LR
 ## 🛠️ کامپایل و اجرای آزمون‌ها
 
 ```powershell
-# اجرای ۱۴۵ آزمون فنی و اعتبارسنجی
+# اجرای ۱۷۰ آزمون فنی و اعتبارسنجی
 dotnet run --project SahandNama.Tests\SahandNama.Tests.csproj
 
-# ساخت و انتشار خروجی نهایی مستقل ۶۴بیتی
-dotnet publish SahandNama\SahandNama.csproj -c Release -r win-x64 --self-contained true -o artifacts\standalone
+# ساخت خروجی مستقل ۶۴بیتی مطابق گردش‌کار انتشار
+dotnet publish SahandNama\SahandNama.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o output\standalone
 ```
 
 </div>

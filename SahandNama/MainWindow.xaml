@@ -291,6 +291,21 @@
         
         <TextBlock Text="شهر جهت دریافت وضعیت آب و هوا" FontWeight="SemiBold" FontSize="12"/>
         <ComboBox x:Name="WidgetCityBox" Margin="0,4,0,0"/>
+        <TextBlock Text="بازهٔ به‌روزرسانی آب و هوا" FontWeight="SemiBold" FontSize="12" Margin="0,10,0,0"/>
+        <ComboBox x:Name="WidgetWeatherRefreshBox" Margin="0,4,0,0" ToolTip="برای کاهش مصرف شبکه، حداقل بازه ۵ دقیقه است.">
+         <ComboBoxItem Content="هر ۵ دقیقه" Tag="5"/>
+         <ComboBoxItem Content="هر ۱۰ دقیقه" Tag="10"/>
+         <ComboBoxItem Content="هر ۱۵ دقیقه (پیش‌فرض)" Tag="15"/>
+         <ComboBoxItem Content="هر ۳۰ دقیقه" Tag="30"/>
+         <ComboBoxItem Content="هر ۶۰ دقیقه" Tag="60"/>
+        </ComboBox>
+        <TextBlock Text="بازهٔ نمونه‌گیری سخت‌افزار" FontWeight="SemiBold" FontSize="12" Margin="0,10,0,0"/>
+        <ComboBox x:Name="WidgetHardwareRefreshBox" Margin="0,4,0,0" ToolTip="خواندن دیسک حداکثر هر یک دقیقه انجام می‌شود.">
+         <ComboBoxItem Content="هر ۲ ثانیه" Tag="2"/>
+         <ComboBoxItem Content="هر ۵ ثانیه" Tag="5"/>
+         <ComboBoxItem Content="هر ۱۰ ثانیه" Tag="10"/>
+         <ComboBoxItem Content="هر ۳۰ ثانیه" Tag="30"/>
+        </ComboBox>
        </StackPanel>
        
         <StackPanel Grid.Column="2">
@@ -330,6 +345,15 @@
          </Grid>
          <Slider x:Name="WidgetHardwareOpacitySlider" Minimum="20" Maximum="100" Value="75" TickFrequency="5" IsSnapToTickEnabled="True" Margin="0,6,0,12" ValueChanged="WidgetHardwareOpacitySlider_ValueChanged"/>
 
+         <Grid Margin="0,0,0,4">
+          <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+          <TextBlock Text="شفافیت کارت والپیپر در hover" FontWeight="SemiBold" FontSize="12" VerticalAlignment="Center"/>
+          <Border Grid.Column="1" Background="#261A473E" BorderBrush="#45B69C" BorderThickness="1" CornerRadius="6" Padding="8,2" VerticalAlignment="Center" Margin="8,0,0,0">
+           <TextBlock x:Name="WidgetWallpaperOpacityText" Text="75%" Foreground="#52D1B2" FontWeight="Bold" FontSize="12" FontFamily="Segoe UI, Tahoma"/>
+          </Border>
+         </Grid>
+         <Slider x:Name="WidgetWallpaperOpacitySlider" Minimum="20" Maximum="100" Value="75" TickFrequency="5" IsSnapToTickEnabled="True" Margin="0,6,0,12" ValueChanged="WidgetWallpaperOpacitySlider_ValueChanged"/>
+
         <TextBlock Text="ماژول‌های فعال ویجت دسکتاپ" FontWeight="SemiBold" FontSize="12" Margin="0,0,0,4"/>
         <WrapPanel>
          <CheckBox x:Name="WidgetClockCheck" Content="🕒 ساعت دیجیتال" Margin="0,0,10,4"/>
@@ -342,6 +366,11 @@
          <CheckBox x:Name="WidgetWallpaperInfoCheck" Content="🖼️ اطلاعات والپیپر" Margin="0,0,10,4"/>
          <CheckBox x:Name="WidgetQuickActionsCheck" Content="⚡ دکمه‌های کنترل سریع" Margin="0,0,10,4"/>
          <CheckBox x:Name="WidgetCompactModeCheck" Content="🗕 حالت فشرده (Compact Mode)" Margin="0,0,10,4"/>
+         <CheckBox x:Name="WidgetWeatherSolarDetailsCheck" Content="🌅 طلوع/غروب و UV" Margin="0,0,10,4"/>
+         <CheckBox x:Name="WidgetWeatherAirQualityCheck" Content="🌫️ کیفیت هوا (درخواست شبکهٔ جداگانه)" Margin="0,0,10,4"/>
+         <CheckBox x:Name="WidgetDiskInfoCheck" Content="💽 فضای دیسک" Margin="0,0,10,4"/>
+         <CheckBox x:Name="WidgetNetworkInfoCheck" Content="🌐 سرعت شبکه" Margin="0,0,10,4"/>
+         <CheckBox x:Name="WallpaperSchedulePausedCheck" Content="⏸ مکث زمان‌بندی والپیپر" Margin="0,0,10,4"/>
         </WrapPanel>
        </StackPanel>
       </Grid>

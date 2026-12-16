@@ -14,6 +14,6 @@
 - [🔍 عیب‌یابی Spotlight](../SPOTLIGHT_TROUBLESHOOTING.md)
 - [🌐 منابع و APIها](../SOURCES_AND_API.md)
 - [⌨️ خط فرمان و اسکریپت‌ها](../CLI_AND_SCRIPTS.md)
-- [📋 گزارش ممیزی](../audit-report.md)
+- [⚙️ گردش‌کارهای GitHub Actions](https://github.com/taimazus/SetWinWallpaper/actions)
 
 </div>

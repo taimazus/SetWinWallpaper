@@ -1,11 +1,13 @@
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Effects;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using System.Globalization;
 
@@ -18,6 +20,7 @@ public partial class DesktopWidgetWindow : Window
     readonly DispatcherTimer weatherTimer;
     readonly DispatcherTimer weatherPopupCloseTimer;
     readonly DispatcherTimer hardwarePopupCloseTimer;
+    readonly DispatcherTimer wallpaperPopupCloseTimer;
     Preferences preferences;
     Photo? currentPhoto;
     WeatherInfo? currentWeather;
@@ -62,11 +65,12 @@ public partial class DesktopWidgetWindow : Window
             Top = Math.Max(20, SystemParameters.WorkArea.Top + 40);
         }
 
+        weatherTimer = new DispatcherTimer();
+        weatherTimer.Tick += async (_, _) => await UpdateWeatherAsync();
+        hardwareTimer = new DispatcherTimer();
+        hardwareTimer.Tick += (_, _) => UpdateHardware();
         ApplyPreferences();
         UpdateClock();
-        UpdateWallpaperInfo();
-        UpdateHardware();
-        _ = UpdateWeatherAsync();
 
         WeatherPopup.PlacementTarget = WeatherChip;
         weatherPopupCloseTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
@@ -82,17 +86,22 @@ public partial class DesktopWidgetWindow : Window
             hardwarePopupCloseTimer.Stop();
             HardwarePopup.IsOpen = false;
         };
+        WallpaperPopup.PlacementTarget = WallpaperPanel;
+        wallpaperPopupCloseTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
+        wallpaperPopupCloseTimer.Tick += (_, _) =>
+        {
+            wallpaperPopupCloseTimer.Stop();
+            WallpaperPopup.IsOpen = false;
+        };
 
         clockTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         clockTimer.Tick += (_, _) => UpdateClock();
         clockTimer.Start();
 
-        hardwareTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
-        hardwareTimer.Tick += (_, _) => UpdateHardware();
+        hardwareTimer.Interval = TimeSpan.FromSeconds(Math.Clamp(preferences.WidgetHardwareUpdateIntervalSeconds, 2, 30));
         hardwareTimer.Start();
 
-        weatherTimer = new DispatcherTimer { Interval = TimeSpan.FromMinutes(15) };
-        weatherTimer.Tick += async (_, _) => await UpdateWeatherAsync();
+        weatherTimer.Interval = TimeSpan.FromMinutes(Math.Clamp(preferences.WidgetWeatherUpdateIntervalMinutes, 5, 60));
         weatherTimer.Start();
     }
 
@@ -115,11 +124,27 @@ public partial class DesktopWidgetWindow : Window
         HardwarePopupCpuText.Text = $"🧠 پردازنده: {Math.Round(hardware.CpuPercent)}%";
         HardwarePopupRamText.Text = $"💾 حافظه: {hardware.RamPercent}% ({hardware.RamUsedGb:F1}/{hardware.RamTotalGb:F1} GB)";
         HardwarePopupBatteryText.Text = hardware.HasBattery
-            ? (hardware.IsCharging ? $"⚡ باتری: {hardware.BatteryPercent}% • در حال شارژ" : $"🔋 باتری: {hardware.BatteryPercent}% • روی باتری")
+            ? (hardware.IsCharging
+                ? $"⚡ باتری: {hardware.BatteryPercent}% • در حال شارژ"
+                : $"🔋 باتری: {hardware.BatteryPercent}% • روی باتری" +
+                    (hardware.BatteryRemainingTime is TimeSpan remaining ? $" • {FormatUptime(remaining)} باقی" : string.Empty))
             : "🔌 باتری: سیستم بدون باتری";
         HardwarePopupProcessorText.Text = $"⚙️ هسته‌های پردازنده: {hardware.ProcessorCount}";
         HardwarePopupUptimeText.Text = $"🕒 زمان فعالیت: {FormatUptime(hardware.Uptime)}";
         HardwarePopupUpdatedText.Text = $"🔄 به‌روزرسانی: {DateTime.Now:HH:mm:ss}";
+        HardwareRefreshIntervalText.Text = $"نمونه‌گیری هر {preferences.WidgetHardwareUpdateIntervalSeconds} ثانیه";
+        HardwarePopupDiskText.Visibility = preferences.WidgetShowDiskInfo ? Visibility.Visible : Visibility.Collapsed;
+        if (preferences.WidgetShowDiskInfo)
+            HardwarePopupDiskText.Text = hardware.DiskMetricsAvailable
+                ? $"💽 دیسک ویندوز: {hardware.DiskFreeGb:0.#} گیگابایت آزاد از {hardware.DiskTotalGb:0.#}"
+                : "💽 اطلاعات دیسک ویندوز در دسترس نیست";
+        HardwarePopupNetworkText.Visibility = preferences.WidgetShowNetworkInfo ? Visibility.Visible : Visibility.Collapsed;
+        if (preferences.WidgetShowNetworkInfo)
+            HardwarePopupNetworkText.Text = !hardware.NetworkMetricsAvailable
+                ? "🌐 آمار شبکه در دسترس نیست"
+                : hardware.NetworkSampleReady
+                    ? $"🌐 دریافت {hardware.NetworkDownloadKilobytesPerSecond:0.#} KB/s • ارسال {hardware.NetworkUploadKilobytesPerSecond:0.#} KB/s"
+                    : "🌐 در حال نمونه‌گیری ترافیک شبکه…";
     }
 
     static string FormatUptime(TimeSpan uptime)
@@ -191,15 +216,25 @@ public partial class DesktopWidgetWindow : Window
     public void ApplyPreferences()
     {
         preferences = Store.ReadSettingsForStartup();
+        var restartWeatherTimer = weatherTimer.IsEnabled;
+        weatherTimer.Stop();
+        weatherTimer.Interval = TimeSpan.FromMinutes(Math.Clamp(preferences.WidgetWeatherUpdateIntervalMinutes, 5, 60));
+        if (restartWeatherTimer) weatherTimer.Start();
+        var restartHardwareTimer = hardwareTimer.IsEnabled;
+        hardwareTimer.Stop();
+        hardwareTimer.Interval = TimeSpan.FromSeconds(Math.Clamp(preferences.WidgetHardwareUpdateIntervalSeconds, 2, 30));
+        if (restartHardwareTimer) hardwareTimer.Start();
 
         // 1. Background-only Opacity (Foreground texts, clock and buttons remain 100% crisp & solid)
         var op = Math.Clamp(preferences.WidgetOpacity, 0.0, 1.0);
         var weatherOp = Math.Clamp(preferences.WidgetWeatherOpacity, 0.2, 1.0);
         var hardwareOp = Math.Clamp(preferences.WidgetHardwareOpacity, 0.2, 1.0);
+        var wallpaperOp = Math.Clamp(preferences.WidgetWallpaperOpacity, 0.2, 1.0);
         GlassRootBorder.Opacity = 1.0;
         HeaderActionsStack.Opacity = op <= 0.05 ? 0.0 : 0.35;
         WeatherPopupBorder.Background = new SolidColorBrush(Color.FromArgb((byte)(weatherOp * 255), 0x16, 0x29, 0x38));
         HardwarePopupBorder.Background = new SolidColorBrush(Color.FromArgb((byte)(hardwareOp * 255), 0x16, 0x29, 0x38));
+        WallpaperPopupBorder.Background = new SolidColorBrush(Color.FromArgb((byte)(wallpaperOp * 255), 0x16, 0x29, 0x38));
 
         if (op <= 0.05)
         {
@@ -319,6 +354,8 @@ public partial class DesktopWidgetWindow : Window
         MenuToggleAutostart.IsChecked = WindowsIntegration.IsWidgetAutostartEnabled();
 
         ApplyPinMode();
+        UpdateHardware();
+        UpdateWallpaperInfo();
         _ = UpdateWeatherAsync();
     }
 
@@ -343,7 +380,7 @@ public partial class DesktopWidgetWindow : Window
 
     protected override void OnClosed(EventArgs e)
     {
-        clockTimer.Stop(); hardwareTimer.Stop(); weatherTimer.Stop(); weatherPopupCloseTimer.Stop(); hardwarePopupCloseTimer.Stop();
+        clockTimer.Stop(); hardwareTimer.Stop(); weatherTimer.Stop(); weatherPopupCloseTimer.Stop(); hardwarePopupCloseTimer.Stop(); wallpaperPopupCloseTimer.Stop();
         base.OnClosed(e);
     }
 
@@ -361,7 +398,9 @@ public partial class DesktopWidgetWindow : Window
         if (!preferences.WidgetShowHardware) return;
         try
         {
-            var hw = HardwareMonitor.GetCurrentStatus();
+            var hw = HardwareMonitor.GetCurrentStatus(
+                preferences.WidgetShowDiskInfo,
+                preferences.WidgetShowNetworkInfo);
             CpuText.Text = hw.CpuSummary;
             CpuText.Foreground = hw.CpuPercent switch
             {
@@ -386,7 +425,11 @@ public partial class DesktopWidgetWindow : Window
         try
         {
             var city = string.IsNullOrWhiteSpace(preferences.WidgetCity) ? "تهران" : preferences.WidgetCity;
-            currentWeather = await WeatherService.GetWeatherAsync(city, force);
+            currentWeather = await WeatherService.GetWeatherAsync(
+                city,
+                force,
+                preferences.WidgetWeatherUpdateIntervalMinutes,
+                preferences.WidgetShowWeatherAirQuality);
             if (currentWeather != null)
             {
                 WeatherIconText.Text = currentWeather.ConditionIcon;
@@ -394,6 +437,7 @@ public partial class DesktopWidgetWindow : Window
                 WeatherTempText.Text = currentWeather.FormattedTemperature;
                 WeatherConditionText.Text = currentWeather.ConditionText;
                 UpdateWeatherTooltip(currentWeather);
+                UpdateWallpaperStatus();
             }
         }
         catch (Exception ex)
@@ -422,6 +466,22 @@ public partial class DesktopWidgetWindow : Window
         TooltipWindText.Text = $"💨 باد: {weather.WindSpeedKmh:0.#} km/h";
         TooltipPressureText.Text = $"🧭 فشار: {weather.SurfacePressureHpa:0} hPa";
         TooltipUpdatedText.Text = $"🕘 بروزرسانی: {weather.LastUpdated:HH:mm}";
+        WeatherSolarDetailsText.Visibility = preferences.WidgetShowWeatherSolarDetails ? Visibility.Visible : Visibility.Collapsed;
+        if (preferences.WidgetShowWeatherSolarDetails)
+        {
+            var sunrise = weather.Sunrise?.ToString("HH:mm") ?? "—";
+            var sunset = weather.Sunset?.ToString("HH:mm") ?? "—";
+            var uvIndex = weather.UvIndexMaximum is double uv ? uv.ToString("0.#", CultureInfo.InvariantCulture) : "—";
+            WeatherSolarDetailsText.Text = $"🌅 طلوع {sunrise} • غروب {sunset}   ☀️ بیشینه UV: {uvIndex}";
+        }
+        WeatherAirQualityText.Visibility = preferences.WidgetShowWeatherAirQuality ? Visibility.Visible : Visibility.Collapsed;
+        if (preferences.WidgetShowWeatherAirQuality)
+        {
+            var aqi = weather.UsAirQualityIndex;
+            var pm25 = weather.FineParticulateMicrogramsPerCubicMeter?.ToString("0.#", CultureInfo.InvariantCulture) ?? "—";
+            var pm10 = weather.CoarseParticulateMicrogramsPerCubicMeter?.ToString("0.#", CultureInfo.InvariantCulture) ?? "—";
+            WeatherAirQualityText.Text = $"🌫️ کیفیت هوا: {WeatherService.AirQualityDescription(aqi)} (US AQI {aqi?.ToString(CultureInfo.InvariantCulture) ?? "—"}) • PM2.5 {pm25} • PM10 {pm10}";
+        }
 
         ForecastDaysPanel.Children.Clear();
         var culture = new CultureInfo("fa-IR");
@@ -449,19 +509,127 @@ public partial class DesktopWidgetWindow : Window
             {
                 WallpaperTitleText.Text = string.IsNullOrWhiteSpace(currentPhoto.Title) ? "منظره روز ویندوز" : currentPhoto.Title;
                 WallpaperCreditText.Text = string.IsNullOrWhiteSpace(currentPhoto.Copyright) ? $"{currentPhoto.Source} • {currentPhoto.Market}" : currentPhoto.Copyright;
-                if (preferences.Favorites.Contains(currentPhoto.Id))
+                WallpaperPopupFavoriteButton.Content = preferences.Favorites.Contains(currentPhoto.Id)
+                    ? "ستاره‌دار ⭐"
+                    : "علاقه‌مندی ❤️";
+                WallpaperSourceButton.IsEnabled = false;
+                var resolution = "وضوح نامشخص";
+                if (File.Exists(currentPhoto.FilePath))
                 {
-                    FavoriteBtn.Content = "ستاره‌دار ⭐";
+                    using (var stream = File.OpenRead(currentPhoto.FilePath))
+                    {
+                        var decoder = BitmapDecoder.Create(stream, BitmapCreateOptions.DelayCreation, BitmapCacheOption.None);
+                        if (decoder.Frames.Count > 0)
+                            resolution = $"{decoder.Frames[0].PixelWidth}×{decoder.Frames[0].PixelHeight}";
+                    }
+
+                    var thumbnail = new BitmapImage();
+                    thumbnail.BeginInit();
+                    thumbnail.CacheOption = BitmapCacheOption.OnLoad;
+                    thumbnail.DecodePixelWidth = 480;
+                    thumbnail.UriSource = new Uri(Path.GetFullPath(currentPhoto.FilePath));
+                    thumbnail.EndInit();
+                    thumbnail.Freeze();
+                    WallpaperPreviewImage.Source = thumbnail;
+                    WallpaperPreviewImage.Visibility = Visibility.Visible;
+                    WallpaperDetailsText.Text = $"{currentPhoto.Source} • {currentPhoto.Date} • {resolution}";
                 }
                 else
                 {
-                    FavoriteBtn.Content = "علاقه‌مندی ❤️";
+                    WallpaperPreviewImage.Source = null;
+                    WallpaperPreviewImage.Visibility = Visibility.Collapsed;
+                    WallpaperDetailsText.Text = $"{currentPhoto.Source} • {currentPhoto.Date} • فایل تصویر موجود نیست";
+                }
+                FavoriteBtn.Content = WallpaperPopupFavoriteButton.Content;
+                try
+                {
+                    SourceHttp.Validate(currentPhoto.SourcePage);
+                    WallpaperSourceButton.IsEnabled = true;
+                }
+                catch (InvalidDataException)
+                {
+                    WallpaperSourceButton.IsEnabled = false;
                 }
             }
+            else
+            {
+                WallpaperPreviewImage.Source = null;
+                WallpaperPreviewImage.Visibility = Visibility.Collapsed;
+                WallpaperDetailsText.Text = "اطلاعات والپیپر فعال در دسترس نیست.";
+                WallpaperSourceButton.IsEnabled = false;
+            }
+
+            UpdateWallpaperStatus();
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or NotSupportedException or ArgumentException or FormatException)
         {
             Store.Log("Widget Wallpaper info warning: " + ex.Message);
+        }
+    }
+
+    void UpdateWallpaperStatus()
+    {
+        try
+        {
+            var status = Store.ReadWallpaperUpdateStatus();
+            var culture = new CultureInfo("fa-IR");
+            var lastSuccess = status.LastSuccessfulAtUtc is DateTimeOffset success
+                ? success.ToLocalTime().ToString("yyyy/MM/dd HH:mm", culture)
+                : "هنوز ثبت نشده";
+            var lastAttempt = status.LastAttemptAtUtc is DateTimeOffset attempt
+                ? attempt.ToLocalTime().ToString("HH:mm", culture)
+                : "هنوز ثبت نشده";
+            var runState = status.LastRunState switch
+            {
+                "Running" => "در حال اجرا",
+                "Succeeded" => "موفق",
+                "Failed" => "ناموفق",
+                "Paused" => "مکث‌شده",
+                _ => "ثبت نشده"
+            };
+            var nextRun = "فعال نیست";
+            if (preferences.WallpaperScheduleEnabled == true && preferences.WallpaperSchedulePaused)
+            {
+                nextRun = "مکث شده";
+            }
+            else if (preferences.WallpaperScheduleEnabled == true &&
+                TimeOnly.TryParseExact(preferences.DailyTime, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var dailyTime))
+            {
+                var next = WallpaperEngine.GetNextScheduledRun(DateTime.Now, dailyTime);
+                nextRun = next.ToString("yyyy/MM/dd HH:mm", culture);
+            }
+            else if (preferences.WallpaperScheduleEnabled is null)
+            {
+                nextRun = $"وضعیت تسک نامشخص • ساعت تنظیم‌شده {preferences.DailyTime}";
+            }
+
+            UpdateStatusText.Text = $"وضعیت اجرا: {runState} • آخرین تلاش: {lastAttempt}\nآخرین موفقیت: {lastSuccess}\nاجرای روزانه بعدی: {nextRun}";
+            WeatherConnectivityText.Text = currentWeather == null
+                ? "🌐 اتصال هواشناسی: هنوز بررسی نشده"
+                : currentWeather.IsSuccess
+                    ? $"🌐 اتصال هواشناسی: آنلاین • {currentWeather.LastUpdated:HH:mm}"
+                    : "🌐 اتصال هواشناسی: آفلاین";
+            UpdateErrorText.Text = string.IsNullOrWhiteSpace(status.LastError)
+                ? string.Empty
+                : $"آخرین خطا: {status.LastError}";
+            UpdateErrorText.Visibility = string.IsNullOrWhiteSpace(status.LastError)
+                ? Visibility.Collapsed
+                : Visibility.Visible;
+            WallpaperScheduleButton.Content = preferences.WallpaperScheduleEnabled == false
+                ? "زمان‌بندی تنظیم نشده"
+                : preferences.WallpaperScheduleEnabled == true && preferences.WallpaperSchedulePaused
+                    ? "ادامهٔ زمان‌بندی"
+                    : preferences.WallpaperScheduleEnabled == true
+                        ? "مکث زمان‌بندی"
+                        : "مکث/ادامه (وضعیت نامشخص)";
+            WallpaperScheduleButton.IsEnabled = preferences.WallpaperScheduleEnabled != false;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidDataException)
+        {
+            Store.Log("Widget update status warning: " + ex.Message);
+            UpdateStatusText.Text = "وضعیت به‌روزرسانی قابل خواندن نیست.";
+            UpdateErrorText.Text = ex.Message;
+            UpdateErrorText.Visibility = Visibility.Visible;
         }
     }
 
@@ -580,6 +748,114 @@ public partial class DesktopWidgetWindow : Window
     void OpenApp_Click(object sender, RoutedEventArgs e)
     {
         App.ShowMainWindow();
+    }
+
+    void WallpaperCard_MouseEnter(object sender, MouseEventArgs e)
+    {
+        wallpaperPopupCloseTimer.Stop();
+        UpdateWallpaperInfo();
+        WallpaperPopup.IsOpen = true;
+    }
+
+    void WallpaperCard_MouseLeave(object sender, MouseEventArgs e)
+    {
+        wallpaperPopupCloseTimer.Stop();
+        wallpaperPopupCloseTimer.Start();
+    }
+
+    void WallpaperPopup_MouseEnter(object sender, MouseEventArgs e)
+    {
+        wallpaperPopupCloseTimer.Stop();
+    }
+
+    void WallpaperPopup_MouseLeave(object sender, MouseEventArgs e)
+    {
+        wallpaperPopupCloseTimer.Stop();
+        wallpaperPopupCloseTimer.Start();
+    }
+
+    void CachedPreviousWallpaper_Click(object sender, RoutedEventArgs e)
+        => ChangeCachedWallpaper(older: true);
+
+    void CachedNextWallpaper_Click(object sender, RoutedEventArgs e)
+        => ChangeCachedWallpaper(older: false);
+
+    void ChangeCachedWallpaper(bool older)
+    {
+        try
+        {
+            var current = currentPhoto ?? throw new InvalidOperationException("اطلاعات والپیپر فعال در دسترس نیست.");
+            var archive = Store.Read(Path.Combine(Store.Root, "archive.json"), new List<Photo>())
+                .Where(photo => File.Exists(photo.FilePath))
+                .OrderByDescending(photo => photo.Date, StringComparer.Ordinal)
+                .ToList();
+            var currentIndex = archive.FindIndex(photo => photo.Id == current.Id);
+            if (currentIndex < 0)
+                throw new InvalidOperationException("والپیپر فعلی در آرشیو محلی پیدا نشد.");
+
+            var targetIndex = currentIndex + (older ? 1 : -1);
+            if (targetIndex < 0 || targetIndex >= archive.Count)
+                throw new InvalidOperationException(older
+                    ? "تصویر قدیمی‌تری در آرشیو موجود نیست."
+                    : "تصویر جدیدتری در آرشیو موجود نیست.");
+
+            var photo = archive[targetIndex];
+            WindowsIntegration.SetDesktop(photo.FilePath, preferences.Fit);
+            Store.RecordDesktopPhoto(photo);
+            Store.RecordWallpaperUpdateSucceeded();
+            UpdateWallpaperInfo();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or
+            System.ComponentModel.Win32Exception or JsonException or ArgumentException)
+        {
+            Store.Log("Widget cached wallpaper navigation warning: " + ex.Message);
+            UpdateErrorText.Text = "تغییر والپیپر انجام نشد: " + ex.Message;
+            UpdateErrorText.Visibility = Visibility.Visible;
+        }
+    }
+
+    void OpenWallpaperSource_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var photo = currentPhoto ?? throw new InvalidOperationException("اطلاعات والپیپر فعال در دسترس نیست.");
+            var uri = SourceHttp.Validate(photo.SourcePage);
+            WindowsIntegration.Open(uri.AbsoluteUri);
+        }
+        catch (Exception ex) when (ex is InvalidDataException or InvalidOperationException or IOException)
+        {
+            Store.Log("Widget wallpaper source open warning: " + ex.Message);
+            UpdateErrorText.Text = "صفحهٔ منبع باز نشد: " + ex.Message;
+            UpdateErrorText.Visibility = Visibility.Visible;
+        }
+    }
+
+    void ToggleWallpaperSchedule_Click(object sender, RoutedEventArgs e)
+    {
+        if (preferences.WallpaperScheduleEnabled == false)
+        {
+            App.ShowMainWindow();
+            return;
+        }
+
+        try
+        {
+            preferences = Store.UpdateSettings(settings => settings.WallpaperSchedulePaused = !settings.WallpaperSchedulePaused);
+            WallpaperSchedulePausedCheckSync();
+            UpdateWallpaperStatus();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            Store.Log("Widget schedule toggle warning: " + ex.Message);
+            UpdateErrorText.Text = "وضعیت زمان‌بندی ذخیره نشد: " + ex.Message;
+            UpdateErrorText.Visibility = Visibility.Visible;
+        }
+    }
+
+    void WallpaperSchedulePausedCheckSync()
+    {
+        if (Application.Current?.MainWindow is MainWindow mainWindow)
+            mainWindow.SynchronizeSchedulePaused(preferences.WallpaperSchedulePaused);
     }
 
     async void WeatherChip_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)

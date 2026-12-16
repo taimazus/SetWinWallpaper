@@ -2,9 +2,9 @@
 
 # معماری فنی و دیاگرام سیستم — سهند نما (Sahand Nama Architecture)
 
-**نسخه:** 1.8.4
+**نسخه:** 1.9.0
 **توسعه‌دهنده:** شرکت راهکار الکترونیک سهند ([https://irres.ir](https://irres.ir))  
-**فناوری:** .NET 10.0 (C# 13), WPF (Windows Presentation Foundation), Win32 Native P/Invoke, DWM Acrylic Blur, PowerShell Native Bridge, SCM Windows Service Dispatcher.
+**فناوری:** .NET 10.0 (C# 14), WPF (Windows Presentation Foundation), Win32 Native P/Invoke, DWM Acrylic Blur, PowerShell Native Bridge, SCM Windows Service Dispatcher.
 
 ---
 
@@ -17,13 +17,14 @@ graph TD
     UI["رابط کاربری مدرن WPF<br/>(MainWindow & Theme.xaml)"] --> Cache["کش سریع حافظه‌ای تصاویر بندانگشتی<br/>(ThumbnailConverter Concurrent Cache)"]
     UI --> Controller["کنترلر مرکزی و موتور پس‌زمینه<br/>(WallpaperEngine)"]
     
-    WID["ویجت شیشه‌ای دسکتاپ<br/>(DesktopWidgetWindow Acrylic Blur)"] --> WService["سرویس زنده آب‌وهوا<br/>(WeatherService Open-Meteo)"]
-    WID --> HMonitor["پایشگر سخت‌افزار سیستم<br/>(HardwareMonitor CPU/RAM/Battery)"]
+    WID["ویجت شیشه‌ای دسکتاپ<br/>(DesktopWidgetWindow Acrylic Blur)"] --> WService["سرویس زنده آب‌وهوا<br/>(WeatherService forecast/air quality)"]
+    WID --> HMonitor["پایشگر سخت‌افزار سیستم<br/>(HardwareMonitor CPU/RAM/Battery/Disk/Network)"]
+    WID --> UpdateStatus["وضعیت و کنترل والپیپر<br/>(WallpaperUpdateStatus)"]
     WID --> DPin["الصاق به شل دسکتاپ<br/>(DesktopPinning WorkerW)"]
     
     TRY["مدیریت سینی ویندوز<br/>(TrayManager Shell_NotifyIcon)"] --> AppCtrl["چرخه حیات برنامه و خروج دوگانه<br/>(App.xaml.cs Lifecycle)"]
 
-    subgraph Core Engine ["موتور مرکزی (Core Engine v1.8.4)"]
+    subgraph Core Engine ["موتور مرکزی (Core Engine v1.9.0)"]
         Controller --> Prefs["مدیریت تنظیمات و ذخیره‌سازی اتمیک<br/>(Preferences & Store)"]
         Controller --> LockCoord["مدیریت قفل هم‌زمانی با تلاش مجدد<br/>(Store.AcquireLockAsync)"]
         Controller --> Catalog["کاتالوگ و بارگذاری منابع<br/>(SourceCatalog & SourceHttp)"]
@@ -195,7 +196,7 @@ flowchart TD
 
 ## ۶. ماتریس آزمون‌های اعتبارسنجی خودکار (Automated Verification Matrix)
 
-تمام **۱۵۱ بررسی پروژه** به صورت مداوم وضعیت‌های زیر را ارزیابی می‌کنند:
+تمام **۱۷۰ بررسی پروژه** به صورت مداوم وضعیت‌های زیر را ارزیابی می‌کنند:
 
 1. **امنیت شبکه و ضد نفوذ:** رد کردن تمام URLهای غیرمجاز، پروتکل‌های ناامن، پورت‌های غیررسمی و تلاش‌های SSRF.
 2. **عملیات اتمیک فایل و هماهنگی قفل‌ها:** تضمین عدم رها شدن فایل‌های `.tmp`، بازیافت خطای هم‌زمانی و تلاش مجدد با `AcquireLockAsync`.

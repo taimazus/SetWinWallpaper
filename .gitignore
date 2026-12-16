@@ -8,3 +8,4 @@ output/
 publish/
 *.exe
 *.pdb
+.nuget-packages/
