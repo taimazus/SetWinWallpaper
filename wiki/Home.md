@@ -1,7 +1,7 @@
 <div dir="rtl" align="right" style="font-family: 'Vazirmatn', Tahoma, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; line-height: 1.8;">
 
 <p align="center">
-  <img src="../docs/assets/banner.png" alt="Sahand Nama Header Banner — سهند نما" width="100%" style="border-radius: 12px; margin-bottom: 20px;" />
+  <img src="https://raw.githubusercontent.com/taimazus/SetWinWallpaper/main/docs/assets/banner.png" alt="Sahand Nama Header Banner — سهند نما" width="100%" style="border-radius: 12px; margin-bottom: 20px;" />
 </p>
 
 # دانشنامه و راهنمای جامع سهند نما (Sahand Nama Wiki)
@@ -13,11 +13,11 @@
 
 ## 📚 ساختار دانشنامه و راهنماها
 
-- 📖 **[راهنمای کاربری (User Guide)](User-Guide.md):** راهنمای جامع استفاده از محیط گرافیکی، ویجت شیشه‌ای دسکتاپ، آب‌وهوا، سینی ویندوز، کلیدهای میانبر و گالری.
-- 🛡️ **[راهنمای مدیران سیستم و شبکه (Admin Guide)](Admin-Guide.md):** راه‌اندازی حالت Enterprise Server Hub، اشتراک شبکه (UNC Share)، تنظیمات Group Policy و سرویس ویندوز.
-- 💻 **[راهنمای توسعه‌دهندگان (Developer Guide)](Developer-Guide.md):** ساختار سورس‌کد، فرآیند کامپایل، اجرای ۱۷۰ بررسی خودکار و اضافه کردن منابع جدید.
-- 📐 **[معماری فنی و دیاگرام‌ها](../docs/ARCHITECTURE.md):** تحلیل عمیق جریان داده‌ها، الگوهای طراحی، مدیریت ریسمان‌ها و تعامل با Win32.
-- 🔍 **[مرجع عیب‌یابی و تعمیر Spotlight](../docs/SPOTLIGHT_TROUBLESHOOTING.md):** بررسی ساختار بسته‌های ContentDeliveryManager و مکانیزم خودترمیمی.
+- 📖 **[راهنمای کاربری (User Guide)](User-Guide):** راهنمای جامع استفاده از محیط گرافیکی، ویجت شیشه‌ای دسکتاپ، آب‌وهوا، سینی ویندوز، کلیدهای میانبر و گالری.
+- 🛡️ **[راهنمای مدیران سیستم و شبکه (Admin Guide)](Admin-Guide):** راه‌اندازی حالت Enterprise Server Hub، اشتراک شبکه (UNC Share)، تنظیمات Group Policy و سرویس ویندوز.
+- 💻 **[راهنمای توسعه‌دهندگان (Developer Guide)](Developer-Guide):** ساختار سورس‌کد، فرآیند کامپایل، اجرای ۱۷۰ بررسی خودکار و اضافه کردن منابع جدید.
+- 📐 **[معماری فنی و دیاگرام‌ها](https://github.com/taimazus/SetWinWallpaper/blob/main/docs/ARCHITECTURE.md):** تحلیل عمیق جریان داده‌ها، الگوهای طراحی، مدیریت ریسمان‌ها و تعامل با Win32.
+- 🔍 **[مرجع عیب‌یابی و تعمیر Spotlight](https://github.com/taimazus/SetWinWallpaper/blob/main/docs/SPOTLIGHT_TROUBLESHOOTING.md):** بررسی ساختار بسته‌های ContentDeliveryManager و مکانیزم خودترمیمی.
 
 ---
 

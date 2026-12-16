@@ -73,9 +73,9 @@ dotnet publish SahandNama\SahandNama.csproj -c Release -r win-x64 --self-contain
 ## ۵. راهنمای افزودن منبع آنلاین جدید (Adding a New Source)
 
 برای افزودن یک گالری تصویر جدید:
-1. شناسه و نام منبع را در آرایه `SourceCatalog.Options` در [Sources.cs](../SahandNama/Sources.cs) تعریف کنید.
+1. شناسه و نام منبع را در آرایه `SourceCatalog.Options` در [Sources.cs](https://github.com/taimazus/SetWinWallpaper/blob/main/SahandNama/Sources.cs) تعریف کنید.
 2. هاست دامنه منبع را در متد `SourceHttp.Validate` اضافه کنید (سیاست Allowlist سخت‌گیرانه).
 3. متد پارسر متناسب (JSON یا RSS/XML) را پیاده‌سازی کرده و در `FetchAsync` فراخوانی نمایید.
-4. تست اعتبارسنجی منبع جدید را در [SahandNama.Tests/Program.cs](../SahandNama.Tests/Program.cs) اضافه کنید.
+4. تست اعتبارسنجی منبع جدید را در [SahandNama.Tests/Program.cs](https://github.com/taimazus/SetWinWallpaper/blob/main/SahandNama.Tests/Program.cs) اضافه کنید.
 
 </div>

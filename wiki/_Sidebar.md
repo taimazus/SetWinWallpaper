@@ -1,19 +1,19 @@
 <div dir="rtl" align="right" style="font-family: 'Vazirmatn', Tahoma, sans-serif;">
 
 ### 📚 دانشنامه سهند نما
-- [🏠 صفحه اصلی](Home.md)
-- [📖 راهنمای کاربری](User-Guide.md)
-- [🛡️ راهنمای مدیران سیستم](Admin-Guide.md)
-- [💻 راهنمای توسعه‌دهندگان](Developer-Guide.md)
+- [🏠 صفحه اصلی](Home)
+- [📖 راهنمای کاربری](User-Guide)
+- [🛡️ راهنمای مدیران سیستم](Admin-Guide)
+- [💻 راهنمای توسعه‌دهندگان](Developer-Guide)
 
 ---
 
 ### 📐 مستندات فنی
-- [🏛️ معماری سیستم](../docs/ARCHITECTURE.md)
-- [🏢 استقرار سازمانی](../docs/ENTERPRISE_DEPLOYMENT.md)
-- [🔍 عیب‌یابی Spotlight](../docs/SPOTLIGHT_TROUBLESHOOTING.md)
-- [🌐 منابع و APIها](../docs/SOURCES_AND_API.md)
-- [⌨️ خط فرمان و اسکریپت‌ها](../docs/CLI_AND_SCRIPTS.md)
+- [🏛️ معماری سیستم](https://github.com/taimazus/SetWinWallpaper/blob/main/docs/ARCHITECTURE.md)
+- [🏢 استقرار سازمانی](https://github.com/taimazus/SetWinWallpaper/blob/main/docs/ENTERPRISE_DEPLOYMENT.md)
+- [🔍 عیب‌یابی Spotlight](https://github.com/taimazus/SetWinWallpaper/blob/main/docs/SPOTLIGHT_TROUBLESHOOTING.md)
+- [🌐 منابع و APIها](https://github.com/taimazus/SetWinWallpaper/blob/main/docs/SOURCES_AND_API.md)
+- [⌨️ خط فرمان و اسکریپت‌ها](https://github.com/taimazus/SetWinWallpaper/blob/main/docs/CLI_AND_SCRIPTS.md)
 - [⚙️ گردش‌کارهای GitHub Actions](https://github.com/taimazus/SetWinWallpaper/actions)
 
 </div>
